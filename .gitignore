@@ -1,0 +1,13 @@
+# Build outputs and portable packages
+dist/
+bin/
+*.exe
+*.zip
+*.bin
+
+# Runtime caches, saves, logs, and user config
+cache/
+data/
+*.log
+larper.ini
+live.txt
