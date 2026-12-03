@@ -38,3 +38,7 @@ On first run, `LarperAMD.exe` creates `larper.ini`, `larper.log`, `cache/`, and 
 ## AMD Adrenalin Tip
 
 For ~2× displayed FPS on supported Radeon GPUs, enable **AMD Fluid Motion Frames (AFMF)** for `bin\larper-runtime.exe` in AMD Software: Adrenalin Edition.
+
+## Technical Deep Dive
+
+Read [docs/UMA_TO_RDNA.md](docs/UMA_TO_RDNA.md) for the full engineering story of how we bridged Xbox Series X Unified Memory Architecture (UMA) to discrete AMD RDNA hardware.
