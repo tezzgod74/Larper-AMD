@@ -665,6 +665,53 @@ namespace LarperAmd
             }
         }
 
+        private void SeedPipelineHints(string cacheDir)
+        {
+            try
+            {
+                var binDir = Path.Combine(_baseDir, "bin");
+                var pipeDir = Path.Combine(cacheDir, "pipelines");
+                Directory.CreateDirectory(pipeDir);
+
+                foreach (var name in new[] { "early-pipelines.txt", "slow-pipelines.txt" })
+                {
+                    var seedPath = Path.Combine(binDir, name);
+                    if (!File.Exists(seedPath)) continue;
+
+                    var dstPath = Path.Combine(pipeDir, name);
+                    if (!File.Exists(dstPath))
+                    {
+                        File.Copy(seedPath, dstPath, false);
+                        continue;
+                    }
+
+                    // Merge any missing seed entries into existing file without losing user entries
+                    var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var line in File.ReadAllLines(dstPath))
+                    {
+                        var trimmed = line.Trim();
+                        if (trimmed.Length == 0) continue;
+                        var key = trimmed.Split(' ')[0];
+                        existing.Add(key);
+                    }
+
+                    var toAppend = new List<string>();
+                    foreach (var line in File.ReadAllLines(seedPath))
+                    {
+                        var trimmed = line.Trim();
+                        if (trimmed.Length == 0) continue;
+                        var key = trimmed.Split(' ')[0];
+                        if (existing.Add(key))
+                            toAppend.Add(trimmed);
+                    }
+
+                    if (toAppend.Count > 0)
+                        File.AppendAllLines(dstPath, toAppend);
+                }
+            }
+            catch { }
+        }
+
         private async Task LaunchGameAsync(string targetExe)
         {
             var gameDir = Path.GetDirectoryName(targetExe);
@@ -672,6 +719,7 @@ namespace LarperAmd
             var dataDir = Path.Combine(_baseDir, "data");
             Directory.CreateDirectory(cacheDir);
             Directory.CreateDirectory(dataDir);
+            SeedPipelineHints(cacheDir);
 
             // Clean up any stray runtime process
             try

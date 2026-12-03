@@ -33,6 +33,13 @@ if ($LASTEXITCODE -ne 0) {
 
 Copy-Item (Join-Path $root 'README.txt') (Join-Path $distDir 'README.txt') -Force
 
+$seedsDir = Join-Path $root 'seeds'
+if (Test-Path $seedsDir) {
+    Get-ChildItem $seedsDir -Filter '*.txt' -File | ForEach-Object {
+        Copy-Item $_.FullName (Join-Path $distBin $_.Name) -Force
+    }
+}
+
 if ($RuntimeDir) {
     foreach ($f in @('larper-runtime.exe', 'bcpack-tables.bin')) {
         $srcFile = Join-Path $RuntimeDir $f
