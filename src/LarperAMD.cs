@@ -110,6 +110,7 @@ namespace LarperAmd
             new KeyValuePair<string, string>("VICTORY_MESH_LAUNCH", "0"),
             new KeyValuePair<string, string>("VICTORY_SUBMIT_FRAMES", "0"),
             new KeyValuePair<string, string>("VICTORY_BVH_MISS", "1"),
+            new KeyValuePair<string, string>("VICTORY_DSP_PASSTHROUGH", "5"),
             new KeyValuePair<string, string>("VICTORY_LOG", "warn"),
         };
 
