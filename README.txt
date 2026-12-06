@@ -19,4 +19,3 @@ In-Game Controls & Overlays:
 Notes:
 - Your game folder is read-only and is never modified.
 - Saves (.\data\) and caches (.\cache\) stay portable beside LarperAMD.exe.
-- First-launch AMD shader crash recovery: if your AMD GPU/driver crashes during pipeline compilation, check "Auto-isolate AMD shader crashes (first-launch debug)" and click LAUNCH GAME. Larper AMD will automatically test and skip crashing shaders, persist them in .\larper.ini, and relaunch.
