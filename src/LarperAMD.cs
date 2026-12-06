@@ -49,6 +49,7 @@ namespace LarperAmd
         private readonly ComboBox _resCombo;
         private readonly ComboBox _fpsCombo;
         private readonly ComboBox _upscalerCombo;
+        private readonly ComboBox _inputCombo;
         private readonly CheckBox _skipIntroBox;
         private readonly CheckBox _perfOverlayBox;
         private readonly CheckBox _autoIsolateBox;
@@ -101,7 +102,7 @@ namespace LarperAmd
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(620, 440);
+            ClientSize = new Size(620, 488);
             BackColor = BgDark;
             ForeColor = TextPrimary;
             Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
@@ -134,7 +135,7 @@ namespace LarperAmd
             var card = new Panel
             {
                 Location = new Point(24, 80),
-                Size = new Size(572, 250),
+                Size = new Size(572, 298),
                 BackColor = PanelDark
             };
             Controls.Add(card);
@@ -244,12 +245,41 @@ namespace LarperAmd
             _upscalerCombo.SelectedIndex = 0;
             card.Controls.Add(_upscalerCombo);
 
-            // Row 2: Checkboxes
+            // Row 2: Input Mode
+            var inputLabel = new Label
+            {
+                Text = "INPUT MODE",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = TextMuted,
+                Location = new Point(16, 136),
+                AutoSize = true
+            };
+            card.Controls.Add(inputLabel);
+
+            _inputCombo = new ComboBox
+            {
+                Location = new Point(16, 156),
+                Size = new Size(540, 28),
+                BackColor = InputBg,
+                ForeColor = TextPrimary,
+                FlatStyle = FlatStyle.Flat,
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            _inputCombo.Items.AddRange(new object[]
+            {
+                "Xbox Controller (Native XInput)",
+                "PlayStation / SDL3 Controller",
+                "Mouse & Keyboard + Controller (bindings.ini)"
+            });
+            _inputCombo.SelectedIndex = 0;
+            card.Controls.Add(_inputCombo);
+
+            // Row 3: Checkboxes
             _skipIntroBox = new CheckBox
             {
                 Text = "Skip Intro Video",
                 Checked = true,
-                Location = new Point(16, 142),
+                Location = new Point(16, 194),
                 AutoSize = true,
                 ForeColor = TextPrimary
             };
@@ -257,7 +287,7 @@ namespace LarperAmd
             {
                 Text = "Show Performance Overlay (F9)",
                 Checked = false,
-                Location = new Point(199, 142),
+                Location = new Point(199, 194),
                 AutoSize = true,
                 ForeColor = TextPrimary
             };
@@ -268,7 +298,7 @@ namespace LarperAmd
             {
                 Text = "Auto-isolate AMD shader crashes (first-launch debug)",
                 Checked = false,
-                Location = new Point(16, 172),
+                Location = new Point(16, 222),
                 AutoSize = true,
                 ForeColor = TextPrimary
             };
@@ -279,7 +309,7 @@ namespace LarperAmd
                 Text = "In-game: press F10 for live FSR quality, sharpening & FSR Frame Generation settings, and F9 for live FPS/VRAM stats. Key bindings: .\\bindings.ini",
                 Font = new Font("Segoe UI", 8f),
                 ForeColor = TextMuted,
-                Location = new Point(16, 202),
+                Location = new Point(16, 250),
                 Size = new Size(540, 36)
             };
             card.Controls.Add(tipLabel);
@@ -288,7 +318,7 @@ namespace LarperAmd
             _launchBtn = new Button
             {
                 Text = "LAUNCH GAME",
-                Location = new Point(24, 344),
+                Location = new Point(24, 392),
                 Size = new Size(572, 46),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = AmdRed,
@@ -305,7 +335,7 @@ namespace LarperAmd
             // Progress bar (visible while fetching AMD FidelityFX DLLs or isolating shaders)
             _progressBar = new ProgressBar
             {
-                Location = new Point(24, 396),
+                Location = new Point(24, 444),
                 Size = new Size(572, 6),
                 Style = ProgressBarStyle.Marquee,
                 MarqueeAnimationSpeed = 28,
@@ -319,7 +349,7 @@ namespace LarperAmd
                 Text = "Ready",
                 ForeColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(24, 409),
+                Location = new Point(24, 457),
                 Size = new Size(480, 20)
             };
             Controls.Add(_statusLabel);
@@ -331,7 +361,7 @@ namespace LarperAmd
                 ActiveLinkColor = Color.White,
                 VisitedLinkColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(536, 409),
+                Location = new Point(536, 457),
                 AutoSize = true,
                 Visible = false
             };
@@ -416,6 +446,7 @@ namespace LarperAmd
                     else if (k == "output" && !string.IsNullOrEmpty(v)) _resCombo.Text = v;
                     else if (k == "fps_cap" && _fpsCombo.Items.Contains(v)) _fpsCombo.SelectedItem = v;
                     else if (k == "upscaler" && _upscalerCombo.Items.Contains(v)) _upscalerCombo.SelectedItem = v;
+                    else if (k == "input_mode" && _inputCombo.Items.Contains(v)) _inputCombo.SelectedItem = v;
                     else if (k == "skip_intro") _skipIntroBox.Checked = (v != "0");
                     else if (k == "perf_overlay") _perfOverlayBox.Checked = (v == "1");
                     else if (k == "auto_isolate") _autoIsolateBox.Checked = (v == "1");
@@ -455,6 +486,7 @@ namespace LarperAmd
                     "output=" + _resCombo.Text.Trim(),
                     "fps_cap=" + (_fpsCombo.SelectedItem != null ? _fpsCombo.SelectedItem.ToString() : "60 FPS"),
                     "upscaler=" + (_upscalerCombo.SelectedItem != null ? _upscalerCombo.SelectedItem.ToString() : "AMD FSR (FSR 4 / 3.1 + FG)"),
+                    "input_mode=" + (_inputCombo.SelectedItem != null ? _inputCombo.SelectedItem.ToString() : "Xbox Controller (Native XInput)"),
                     "skip_intro=" + (_skipIntroBox.Checked ? "1" : "0"),
                     "perf_overlay=" + (_perfOverlayBox.Checked ? "1" : "0"),
                     "auto_isolate=" + (_autoIsolateBox.Checked ? "1" : "0"),
@@ -603,8 +635,19 @@ namespace LarperAmd
 
                     if (Directory.Exists(_shaderReplaceDir))
                         psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = _shaderReplaceDir;
-                    if (File.Exists(_bindingsPath))
+
+                    int inputIdx = _inputCombo.SelectedIndex;
+                    if (inputIdx == 0)
+                    {
+                        // Xbox Controller (Native XInput): bypass SDL3 & M&K hooks for direct XInput
+                        psi.EnvironmentVariables["LARP_SDL_PATH"] = Path.Combine(_baseDir, "_xinput_only");
+                    }
+                    else if (inputIdx == 2 && File.Exists(_bindingsPath))
+                    {
+                        // Mouse & Keyboard + Controller (SDL3 + bindings.ini)
                         psi.EnvironmentVariables["LARP_MNK_BINDINGS"] = _bindingsPath;
+                    }
+                    // inputIdx == 1: PlayStation / SDL3 Controller (uses bin\SDL3.dll without M&K hooks)
 
                     var fpsSel = _fpsCombo.SelectedItem != null ? _fpsCombo.SelectedItem.ToString() : "60 FPS";
                     psi.EnvironmentVariables["LARP_FRAME_RATE"] = fpsSel.Split(' ')[0];
