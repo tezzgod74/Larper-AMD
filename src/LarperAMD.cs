@@ -60,13 +60,7 @@ namespace LarperAmd
 
         private Process _gameProc;
 
-        private static readonly string[] DefaultSkipShaders = new[]
-        {
-            "878933b499cfa14d",
-            "a567b9ef845fb680",
-            "f16876929fa64f9f",
-            "c1eee35dbc50a9ef",
-        };
+        private static readonly string[] DefaultSkipShaders = new string[0];
         private readonly HashSet<string> _skipShaders = new HashSet<string>(DefaultSkipShaders, StringComparer.OrdinalIgnoreCase);
 
         private static readonly Color BgDark = Color.FromArgb(20, 20, 24);
