@@ -558,6 +558,9 @@ namespace LarperAmd
             if (_perfOverlayBox.Checked)
                 psi.EnvironmentVariables["LARP_PERF_OVERLAY"] = "1";
 
+            // Work around AMD DX12 shader compiler (amdxc64.dll) 0xc0000005 crash on these 4 compute shaders
+            psi.EnvironmentVariables["LARP_SKIP_PIPELINES"] = "878933b499cfa14d,a567b9ef845fb680,f16876929fa64f9f,c1eee35dbc50a9ef";
+
             _launchBtn.Text = "RUNNING...";
             _statusLabel.Text = "Running " + Path.GetFileName(targetExe) + "  (F10: FSR/FG menu, F9: stats)";
             _logLink.Visible = true;
