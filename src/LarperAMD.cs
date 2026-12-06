@@ -195,8 +195,16 @@ namespace LarperAmd
                 FlatStyle = FlatStyle.Flat,
                 DropDownStyle = ComboBoxStyle.DropDown
             };
-            _resCombo.Items.AddRange(new object[] { "2560x1440", "1920x1080", "3840x2160", "1664x936", "default" });
-            _resCombo.Text = "2560x1440";
+            var nativeRes = Screen.PrimaryScreen != null
+                ? Screen.PrimaryScreen.Bounds.Width + "x" + Screen.PrimaryScreen.Bounds.Height
+                : "2560x1440";
+            var resPresets = new[] { "2560x1440", nativeRes, "3440x1440", "2560x1080", "3840x1600", "5120x1440", "1920x1080", "3840x2160", "1664x936", "default" };
+            var seenRes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in resPresets)
+            {
+                if (seenRes.Add(r)) _resCombo.Items.Add(r);
+            }
+            _resCombo.Text = nativeRes;
             card.Controls.Add(_resCombo);
 
             var fpsLabel = new Label
