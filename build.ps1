@@ -41,12 +41,17 @@ if (Test-Path $seedsDir) {
 }
 
 if ($RuntimeDir) {
-    foreach ($f in @('larper-runtime.exe', 'bcpack-tables.bin')) {
+    $rtExe = Join-Path $RuntimeDir 'larper-runtime.exe'
+    if (-not (Test-Path $rtExe)) { $rtExe = Join-Path $RuntimeDir 'victory.exe' }
+    if (Test-Path $rtExe) {
+        Copy-Item $rtExe (Join-Path $distBin 'larper-runtime.exe') -Force
+    } else {
+        Write-Warning "Runtime executable not found in $RuntimeDir"
+    }
+    foreach ($f in @('bcpack-tables.bin', 'profile.toml', 'pipelines.bin')) {
         $srcFile = Join-Path $RuntimeDir $f
         if (Test-Path $srcFile) {
             Copy-Item $srcFile (Join-Path $distBin $f) -Force
-        } else {
-            Write-Warning "Runtime file not found: $srcFile"
         }
     }
 }
