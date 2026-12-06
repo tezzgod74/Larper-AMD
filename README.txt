@@ -4,20 +4,17 @@ Larper AMD - Portable RDNA Launcher
 1. Unzip this folder anywhere on your PC.
 2. Double-click LarperAMD.exe.
 3. Click "Browse..." and select your Scarlett executable (e.g. game_scarlett_master.exe).
-4. Choose your Output Resolution, Render Scale / FSR, and Frame Rate Cap, then click LAUNCH GAME.
+4. Pick your Output Resolution, Frame Rate Cap, and AMD FSR (FSR 4 / 3.1 + Frame Gen), then click LAUNCH GAME.
 
-First-Run Shader & Pipeline Pre-Compilation:
-- Stage 1 translates all game shaders into .\cache\shaders\ (~1 min, once).
-- Stage 2 pre-compiles all D3D12 GPU pipelines from bin\pipelines.bin (~5-8 min, once per GPU driver) to eliminate in-game stutter.
-- You can click "SKIP & LAUNCH NOW" at any time (progress is saved) or resume later via "Warm Cache".
+AMD FSR 4 / FSR 3.1 & Native Frame Generation:
+- On first launch, Larper AMD automatically downloads and SHA-256 verifies the official AMD FidelityFX 2.4.0 signed DLLs into .\bin\fsr\.
+- Press F10 in-game to configure FSR quality mode, sharpening, and native AMD FSR 2x Frame Generation live (saved automatically in .\data\).
 
 In-Game Controls & Overlays:
-- Press F1 in-game to open live settings and keyboard/mouse remapping (saved to .\controls.txt).
-- Press F3 in-game to toggle the performance stats HUD.
-- Press Alt+F4 to close the game cleanly.
-
-Native FSR 4 / FSR 3.1 & FSR 2x Frame Generation (Optional):
-- Drop the AMD FidelityFX SDK 2.x DLLs into a .\fidelityfx\ folder beside LarperAMD.exe, then select an FSR Upscaling mode and check "FSR 2x Frame Gen".
+- F10: In-game upscaler, frame generation & quality menu
+- F9: Performance & VRAM overlay
+- Mouse & keyboard bindings can be customized in .\bindings.ini
+- Alt+F4: Close cleanly
 
 Notes:
 - Your game folder is read-only and is never modified.

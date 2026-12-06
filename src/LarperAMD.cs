@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Net;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -19,6 +20,7 @@ namespace LarperAmd
         private static void Main()
         {
             try { SetProcessDPIAware(); } catch { }
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new LauncherForm());
@@ -32,38 +34,26 @@ namespace LarperAmd
 
         private readonly string _baseDir;
         private readonly string _binDir;
+        private readonly string _fsrDir;
         private readonly string _iniPath;
         private readonly string _logPath;
-        private readonly string _controlsPath;
+        private readonly string _bindingsPath;
         private readonly string _runtimeExe;
-        private readonly string _bcpackPath;
-        private readonly string _profilePath;
-        private readonly string _pipelinesPath;
-        private readonly string _fidelityFxDir;
+        private readonly string _shaderReplaceDir;
 
         private readonly TextBox _exeBox;
         private readonly Button _browseBtn;
         private readonly ComboBox _resCombo;
-        private readonly ComboBox _scaleCombo;
         private readonly ComboBox _fpsCombo;
-        private readonly ComboBox _fsrCombo;
-        private readonly CheckBox _fsrFgBox;
-        private readonly CheckBox _borderlessBox;
-        private readonly CheckBox _waterFastBox;
-        private readonly CheckBox _fpsOverlayBox;
+        private readonly ComboBox _upscalerCombo;
+        private readonly CheckBox _skipIntroBox;
+        private readonly CheckBox _perfOverlayBox;
         private readonly Button _launchBtn;
         private readonly ProgressBar _progressBar;
         private readonly Label _statusLabel;
-        private readonly LinkLabel _warmLink;
         private readonly LinkLabel _logLink;
 
         private Process _gameProc;
-        private Process _warmProc;
-        private bool _isWarming;
-        private bool _skipWarmRequested;
-
-        private static readonly Regex ShaderCountRx = new Regex(@"^(\d+)\s+shaders in the cache,\s*(\d+)\s*s", RegexOptions.Compiled);
-        private static readonly Regex PipelineCountRx = new Regex(@"^(\d+)\s+of\s+(\d+),\s*(\d+)\s*s", RegexOptions.Compiled);
 
         private static readonly Color BgDark = Color.FromArgb(20, 20, 24);
         private static readonly Color PanelDark = Color.FromArgb(30, 31, 38);
@@ -74,79 +64,31 @@ namespace LarperAmd
         private static readonly Color AmdRed = Color.FromArgb(220, 38, 38);
         private static readonly Color AmdRedHover = Color.FromArgb(239, 58, 58);
 
-        // Verified RDNA + 0.8.3.5 runtime preset
-        private static readonly KeyValuePair<string, string>[] PresetEnv = new[]
+        // Official AMD FidelityFX SDK 2.4.0 signed binaries (GPUOpen)
+        private const string FfxBaseUrl = "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/raw/7539ae8b6568ad29ed78a753404351daf3b5cca7/Kits/FidelityFX/signedbin";
+        private static readonly KeyValuePair<string, string>[] FfxFiles = new[]
         {
-            new KeyValuePair<string, string>("VICTORY_AMBIENT", "0.8"),
-            new KeyValuePair<string, string>("VICTORY_AMBIENT_AIR", "1.5"),
-            new KeyValuePair<string, string>("VICTORY_AMBIENT_SPECULAR", "1"),
-            new KeyValuePair<string, string>("VICTORY_ASK_FIRST", "1"),
-            new KeyValuePair<string, string>("VICTORY_CARD_AWAKE", "1"),
-            new KeyValuePair<string, string>("VICTORY_CARD_BUFFERS_MIN_KB", "64"),
-            new KeyValuePair<string, string>("VICTORY_CARD_REHASH_RUNS", "1"),
-            new KeyValuePair<string, string>("VICTORY_CARD_STEPS", "2"),
-            new KeyValuePair<string, string>("VICTORY_EARLY_DEPTH", "1"),
-            new KeyValuePair<string, string>("VICTORY_FAULT_UNLOCKED", "1"),
-            new KeyValuePair<string, string>("VICTORY_GUARD_HOT", "50"),
-            new KeyValuePair<string, string>("VICTORY_HEAP_SYNC_AT_SUBMIT", "1"),
-            new KeyValuePair<string, string>("VICTORY_HEAP_SYNC_FIRST", "1"),
-            new KeyValuePair<string, string>("VICTORY_HELPER_PRIORITY", "1"),
-            new KeyValuePair<string, string>("VICTORY_INDIRECT_BATCH", "2"),
-            new KeyValuePair<string, string>("VICTORY_INDIRECT_WINDOW", "1"),
-            new KeyValuePair<string, string>("VICTORY_JOIN_COPIES", "1"),
-            new KeyValuePair<string, string>("VICTORY_JOIN_PARTS", "8"),
-            new KeyValuePair<string, string>("VICTORY_LAUNCHER_KEYS", "1"),
-            new KeyValuePair<string, string>("VICTORY_LEVELS_ON_DEMAND", "0"),
-            new KeyValuePair<string, string>("VICTORY_MAP_THREADS", "1"),
-            new KeyValuePair<string, string>("VICTORY_OFF_LINE", "1"),
-            new KeyValuePair<string, string>("VICTORY_PASSES_HOT", "1"),
-            new KeyValuePair<string, string>("VICTORY_PIPELINE_BOOK", "1"),
-            new KeyValuePair<string, string>("VICTORY_POOL_SMALL", "0"),
-            new KeyValuePair<string, string>("VICTORY_PRELUDE_UPLOADS", "1"),
-            new KeyValuePair<string, string>("VICTORY_QUEUE_HOST_TEXTURES", "0"),
-            new KeyValuePair<string, string>("VICTORY_RELAY", "2"),
-            new KeyValuePair<string, string>("VICTORY_RELAY_COPY", "1"),
-            new KeyValuePair<string, string>("VICTORY_RIPE_BLOCKS", "0"),
-            new KeyValuePair<string, string>("VICTORY_SHOW_AFTER", "1"),
-            new KeyValuePair<string, string>("VICTORY_SHOW_NEW_LATER", "1"),
-            new KeyValuePair<string, string>("VICTORY_SOFT_VIEWS", "copies"),
-            new KeyValuePair<string, string>("VICTORY_SPANS_QUICK", "1"),
-            new KeyValuePair<string, string>("VICTORY_STORE_BESIDE", "1"),
-            new KeyValuePair<string, string>("VICTORY_SUBMIT_SPLIT", "1"),
-            new KeyValuePair<string, string>("VICTORY_SYNC_FINE", "1"),
-            new KeyValuePair<string, string>("VICTORY_SYNC_IN_PLACE", "1"),
-            new KeyValuePair<string, string>("VICTORY_TABLED_REREAD", "1"),
-            new KeyValuePair<string, string>("VICTORY_TEXSPK_PASS_MS", "8"),
-            new KeyValuePair<string, string>("VICTORY_TEXTURE_CATCHUP", "0"),
-            new KeyValuePair<string, string>("VICTORY_TEXTURE_NO_WAIT", "1"),
-            new KeyValuePair<string, string>("VICTORY_TEXTURE_POOL", "1"),
-            new KeyValuePair<string, string>("VICTORY_THIN", "1"),
-            new KeyValuePair<string, string>("VICTORY_UPLOAD_AHEAD", "1"),
-            new KeyValuePair<string, string>("VICTORY_WC_NO_BACK", "1"),
-            new KeyValuePair<string, string>("VICTORY_WC_NO_BACK_MIN_KB", "1024"),
-            new KeyValuePair<string, string>("VICTORY_WIDE_BACK", "1"),
-            new KeyValuePair<string, string>("VICTORY_DSP_PASSTHROUGH", "5"),
-            new KeyValuePair<string, string>("VICTORY_LOG", "warn"),
+            new KeyValuePair<string, string>("amd_fidelityfx_loader_dx12.dll", "E2191D3C0828BE45EB8AFFD4E3EC0378F2293ADC345B772A7170EDCF3B021ECB"),
+            new KeyValuePair<string, string>("amd_fidelityfx_upscaler_dx12.dll", "AAD4FCCCCB29084A655F9A4F9F613BD22C8C03FB4A0F8840148CC6543B4CCACE"),
+            new KeyValuePair<string, string>("amd_fidelityfx_framegeneration_dx12.dll", "E6843252F58B0341A0D80F6A20BC0D840643EE95BC48C22CAC08745344577BB6"),
         };
 
         public LauncherForm()
         {
             _baseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             _binDir = Path.Combine(_baseDir, "bin");
+            _fsrDir = Path.Combine(_binDir, "fsr");
             _iniPath = Path.Combine(_baseDir, "larper.ini");
             _logPath = Path.Combine(_baseDir, "larper.log");
-            _controlsPath = Path.Combine(_baseDir, "controls.txt");
+            _bindingsPath = Path.Combine(_baseDir, "bindings.ini");
             _runtimeExe = Path.Combine(_binDir, "larper-runtime.exe");
-            _bcpackPath = Path.Combine(_binDir, "bcpack-tables.bin");
-            _profilePath = Path.Combine(_binDir, "profile.toml");
-            _pipelinesPath = Path.Combine(_binDir, "pipelines.bin");
-            _fidelityFxDir = Path.Combine(_baseDir, "fidelityfx");
+            _shaderReplaceDir = Path.Combine(_binDir, "shader-replace");
 
             Text = "Larper AMD";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(620, 442);
+            ClientSize = new Size(620, 412);
             BackColor = BgDark;
             ForeColor = TextPrimary;
             Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
@@ -166,7 +108,7 @@ namespace LarperAmd
             };
             var subtitle = new Label
             {
-                Text = "Portable RDNA Launcher  •  Full-Speed Patch, Title Profile, FSR & PSO Pre-Compile",
+                Text = "Portable RDNA Launcher  •  Native AMD FSR 4 / 3.1, FSR Frame Gen & 8-Thread Engine",
                 Font = new Font("Segoe UI", 8.75f, FontStyle.Regular),
                 ForeColor = TextMuted,
                 Location = new Point(26, 50),
@@ -179,7 +121,7 @@ namespace LarperAmd
             var card = new Panel
             {
                 Location = new Point(24, 80),
-                Size = new Size(572, 248),
+                Size = new Size(572, 222),
                 BackColor = PanelDark
             };
             Controls.Add(card);
@@ -219,150 +161,103 @@ namespace LarperAmd
             _browseBtn.Click += (s, e) => BrowseExe();
             card.Controls.Add(_browseBtn);
 
-            // Row 1: Resolution, Render Scale, Frame Rate
+            // Row 1: Resolution, Frame Rate, Upscaler
             var resLabel = new Label
             {
                 Text = "OUTPUT RESOLUTION",
                 Font = new Font("Segoe UI", 8f, FontStyle.Bold),
                 ForeColor = TextMuted,
-                Location = new Point(16, 76),
+                Location = new Point(16, 78),
                 AutoSize = true
             };
             card.Controls.Add(resLabel);
 
-            string nativeRes = Screen.PrimaryScreen.Bounds.Width + "x" + Screen.PrimaryScreen.Bounds.Height;
             _resCombo = new ComboBox
             {
-                Location = new Point(16, 96),
-                Size = new Size(168, 28),
+                Location = new Point(16, 98),
+                Size = new Size(165, 28),
                 BackColor = InputBg,
                 ForeColor = TextPrimary,
                 FlatStyle = FlatStyle.Flat,
                 DropDownStyle = ComboBoxStyle.DropDown
             };
-            var resPresets = new List<string> { "2560x1440", nativeRes, "3440x1440", "2560x1080", "1920x1080", "3840x2160" };
-            var seenRes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var r in resPresets)
-            {
-                if (seenRes.Add(r)) _resCombo.Items.Add(r);
-            }
+            _resCombo.Items.AddRange(new object[] { "2560x1440", "1920x1080", "3840x2160", "1664x936", "default" });
             _resCombo.Text = "2560x1440";
             card.Controls.Add(_resCombo);
-
-            var scaleLabel = new Label
-            {
-                Text = "RENDER SCALE",
-                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
-                ForeColor = TextMuted,
-                Location = new Point(202, 76),
-                AutoSize = true
-            };
-            card.Controls.Add(scaleLabel);
-
-            _scaleCombo = new ComboBox
-            {
-                Location = new Point(202, 96),
-                Size = new Size(108, 28),
-                BackColor = InputBg,
-                ForeColor = TextPrimary,
-                FlatStyle = FlatStyle.Flat,
-                DropDownStyle = ComboBoxStyle.DropDownList
-            };
-            _scaleCombo.Items.AddRange(new object[] { "0.67", "0.70", "0.75", "0.80", "0.85", "0.90", "1.00" });
-            _scaleCombo.SelectedItem = "0.75";
-            card.Controls.Add(_scaleCombo);
 
             var fpsLabel = new Label
             {
                 Text = "FRAME RATE CAP",
                 Font = new Font("Segoe UI", 8f, FontStyle.Bold),
                 ForeColor = TextMuted,
-                Location = new Point(328, 76),
+                Location = new Point(199, 78),
                 AutoSize = true
             };
             card.Controls.Add(fpsLabel);
 
             _fpsCombo = new ComboBox
             {
-                Location = new Point(328, 96),
-                Size = new Size(116, 28),
+                Location = new Point(199, 98),
+                Size = new Size(118, 28),
                 BackColor = InputBg,
                 ForeColor = TextPrimary,
                 FlatStyle = FlatStyle.Flat,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
-            _fpsCombo.Items.AddRange(new object[] { "30 FPS", "40 FPS", "60 FPS", "Unlocked" });
+            _fpsCombo.Items.AddRange(new object[] { "60 FPS", "40 FPS", "30 FPS" });
             _fpsCombo.SelectedItem = "60 FPS";
             card.Controls.Add(_fpsCombo);
 
-            // Row 2: FSR Upscaling + Checkboxes
-            var fsrLabel = new Label
+            var upLabel = new Label
             {
-                Text = "FSR UPSCALING (NEEDS .\\fidelityfx\\)",
+                Text = "UPSCALER",
                 Font = new Font("Segoe UI", 8f, FontStyle.Bold),
                 ForeColor = TextMuted,
-                Location = new Point(16, 138),
+                Location = new Point(335, 78),
                 AutoSize = true
             };
-            card.Controls.Add(fsrLabel);
+            card.Controls.Add(upLabel);
 
-            _fsrCombo = new ComboBox
+            _upscalerCombo = new ComboBox
             {
-                Location = new Point(16, 158),
-                Size = new Size(168, 28),
+                Location = new Point(335, 98),
+                Size = new Size(221, 28),
                 BackColor = InputBg,
                 ForeColor = TextPrimary,
                 FlatStyle = FlatStyle.Flat,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
-            _fsrCombo.Items.AddRange(new object[] { "Off", "Quality (67%)", "Balanced (58%)", "Performance (50%)", "Ultra Perf (33%)" });
-            _fsrCombo.SelectedItem = Directory.Exists(_fidelityFxDir) ? "Quality (67%)" : "Off";
-            card.Controls.Add(_fsrCombo);
+            _upscalerCombo.Items.AddRange(new object[] { "AMD FSR (FSR 4 / 3.1 + FG)", "Title Default (Off)" });
+            _upscalerCombo.SelectedIndex = 0;
+            card.Controls.Add(_upscalerCombo);
 
-            _fsrFgBox = new CheckBox
+            // Row 2: Checkboxes
+            _skipIntroBox = new CheckBox
             {
-                Text = "FSR 2x Frame Gen",
+                Text = "Skip Intro Video",
+                Checked = true,
+                Location = new Point(16, 142),
+                AutoSize = true,
+                ForeColor = TextPrimary
+            };
+            _perfOverlayBox = new CheckBox
+            {
+                Text = "Show Performance Overlay (F9)",
                 Checked = false,
-                Location = new Point(202, 146),
+                Location = new Point(199, 142),
                 AutoSize = true,
                 ForeColor = TextPrimary
             };
-            _borderlessBox = new CheckBox
-            {
-                Text = "Borderless Fullscreen",
-                Checked = true,
-                Location = new Point(202, 172),
-                AutoSize = true,
-                ForeColor = TextPrimary
-            };
-            _waterFastBox = new CheckBox
-            {
-                Text = "Fast Water (No Dark Patches)",
-                Checked = true,
-                Location = new Point(368, 146),
-                AutoSize = true,
-                ForeColor = TextPrimary
-            };
-            _fpsOverlayBox = new CheckBox
-            {
-                Text = "In-Game FPS Counter",
-                Checked = true,
-                Location = new Point(368, 172),
-                AutoSize = true,
-                ForeColor = TextPrimary
-            };
-            card.Controls.Add(_fsrFgBox);
-            card.Controls.Add(_borderlessBox);
-            card.Controls.Add(_waterFastBox);
-            card.Controls.Add(_fpsOverlayBox);
+            card.Controls.Add(_skipIntroBox);
+            card.Controls.Add(_perfOverlayBox);
 
             var tipLabel = new Label
             {
-                Text = "In-game: press F1 for live settings & mouse/key controls, F3 for stats HUD. Drop FidelityFX SDK 2.x into .\\fidelityfx\\ for FSR 4/3.1 + FG.",
-                Font = new Font("Segoe UI", 7.8f),
+                Text = "In-game: press F10 for live FSR quality, sharpening & FSR Frame Generation settings, and F9 for live FPS/VRAM stats. Key bindings: .\\bindings.ini",
+                Font = new Font("Segoe UI", 8f),
                 ForeColor = TextMuted,
-                Location = new Point(16, 206),
-                Size = new Size(540, 32)
+                Location = new Point(16, 174),
+                Size = new Size(540, 36)
             };
             card.Controls.Add(tipLabel);
 
@@ -370,7 +265,7 @@ namespace LarperAmd
             _launchBtn = new Button
             {
                 Text = "LAUNCH GAME",
-                Location = new Point(24, 342),
+                Location = new Point(24, 316),
                 Size = new Size(572, 46),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = AmdRed,
@@ -379,16 +274,16 @@ namespace LarperAmd
                 Cursor = Cursors.Hand
             };
             _launchBtn.FlatAppearance.BorderSize = 0;
-            _launchBtn.MouseEnter += (s, e) => { if (_launchBtn.Enabled) _launchBtn.BackColor = _isWarming ? Color.FromArgb(72, 76, 92) : AmdRedHover; };
-            _launchBtn.MouseLeave += (s, e) => { if (_launchBtn.Enabled) _launchBtn.BackColor = _isWarming ? Color.FromArgb(56, 59, 72) : AmdRed; };
-            _launchBtn.Click += async (s, e) => await OnPrimaryButtonClickAsync();
+            _launchBtn.MouseEnter += (s, e) => { if (_launchBtn.Enabled) _launchBtn.BackColor = AmdRedHover; };
+            _launchBtn.MouseLeave += (s, e) => { if (_launchBtn.Enabled) _launchBtn.BackColor = AmdRed; };
+            _launchBtn.Click += async (s, e) => await LaunchGameAsync();
             Controls.Add(_launchBtn);
 
-            // Progress bar (visible during shader/pipeline pre-compilation)
+            // Progress bar (visible while fetching AMD FidelityFX DLLs if missing)
             _progressBar = new ProgressBar
             {
-                Location = new Point(24, 394),
-                Size = new Size(572, 8),
+                Location = new Point(24, 368),
+                Size = new Size(572, 6),
                 Style = ProgressBarStyle.Marquee,
                 MarqueeAnimationSpeed = 28,
                 Visible = false
@@ -401,23 +296,10 @@ namespace LarperAmd
                 Text = "Ready",
                 ForeColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(24, 409),
-                Size = new Size(410, 20)
+                Location = new Point(24, 381),
+                Size = new Size(480, 20)
             };
             Controls.Add(_statusLabel);
-
-            _warmLink = new LinkLabel
-            {
-                Text = "Warm Cache",
-                LinkColor = TextMuted,
-                ActiveLinkColor = Color.White,
-                VisitedLinkColor = TextMuted,
-                Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(442, 409),
-                AutoSize = true
-            };
-            _warmLink.Click += async (s, e) => await ManualWarmAsync();
-            Controls.Add(_warmLink);
 
             _logLink = new LinkLabel
             {
@@ -426,7 +308,7 @@ namespace LarperAmd
                 ActiveLinkColor = Color.White,
                 VisitedLinkColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(536, 409),
+                Location = new Point(536, 381),
                 AutoSize = true,
                 Visible = false
             };
@@ -438,11 +320,6 @@ namespace LarperAmd
                 }
             };
             Controls.Add(_logLink);
-
-            FormClosing += (s, e) =>
-            {
-                try { if (_warmProc != null && !_warmProc.HasExited) _warmProc.Kill(); } catch { }
-            };
 
             LoadSettings();
             if (File.Exists(_logPath)) _logLink.Visible = true;
@@ -460,71 +337,20 @@ namespace LarperAmd
             catch { }
         }
 
-        private string ShaderWarmMarkerPath()
+        private bool HasFidelityFx()
         {
-            return Path.Combine(_baseDir, "cache", "shaders", ".warmed");
-        }
-
-        private string PipelineWarmMarkerPath()
-        {
-            return Path.Combine(_baseDir, "cache", "pipelines", ".warmed");
-        }
-
-        private bool IsShadersWarmed(string gameDir)
-        {
-            try
+            foreach (var f in FfxFiles)
             {
-                var marker = ShaderWarmMarkerPath();
-                if (File.Exists(marker))
-                {
-                    var recorded = File.ReadAllText(marker).Trim();
-                    if (string.Equals(recorded, gameDir, StringComparison.OrdinalIgnoreCase))
-                        return true;
-                }
-                var shadersDir = Path.Combine(_baseDir, "cache", "shaders");
-                if (Directory.Exists(shadersDir))
-                {
-                    int count = 0;
-                    foreach (var _ in Directory.EnumerateFiles(shadersDir, "*", SearchOption.AllDirectories))
-                    {
-                        if (++count >= 10000) return true;
-                    }
-                }
+                if (!File.Exists(Path.Combine(_fsrDir, f.Key))) return false;
             }
-            catch { }
-            return false;
-        }
-
-        private bool IsPipelinesWarmed()
-        {
-            if (!File.Exists(_pipelinesPath)) return true;
-            try
-            {
-                if (File.Exists(PipelineWarmMarkerPath())) return true;
-                var warmDone = Path.Combine(_baseDir, "cache", "pipelines", "warm-done.txt");
-                if (File.Exists(warmDone) && new FileInfo(warmDone).Length > 1000000)
-                    return true;
-            }
-            catch { }
-            return false;
+            return true;
         }
 
         private void UpdateReadyStatus()
         {
-            var exe = _exeBox.Text.Trim();
-            var profileTag = File.Exists(_profilePath) ? "Profile loaded" : "No profile";
-            if (!string.IsNullOrEmpty(exe) && File.Exists(exe))
-            {
-                var gameDir = Path.GetDirectoryName(exe);
-                if (!IsShadersWarmed(gameDir) || !IsPipelinesWarmed())
-                    _statusLabel.Text = "First run: shaders & pipelines will pre-compile automatically (" + profileTag + ").";
-                else
-                    _statusLabel.Text = "Ready  •  Cache warmed  •  " + profileTag;
-            }
-            else
-            {
-                _statusLabel.Text = "Ready  •  " + profileTag;
-            }
+            var fsrStatus = HasFidelityFx() ? "AMD FSR 4/3.1 + FG ready" : "AMD FidelityFX will download on launch";
+            var srStatus = Directory.Exists(_shaderReplaceDir) ? "HLSL shader pack active" : "Standard shaders";
+            _statusLabel.Text = "Ready  •  " + fsrStatus + "  •  " + srStatus;
         }
 
         private void BrowseExe()
@@ -565,14 +391,10 @@ namespace LarperAmd
                     var v = raw.Substring(idx + 1).Trim();
                     if (k == "exe_path") _exeBox.Text = v;
                     else if (k == "output" && !string.IsNullOrEmpty(v)) _resCombo.Text = v;
-                    else if (k == "scale" && _scaleCombo.Items.Contains(v)) _scaleCombo.SelectedItem = v;
                     else if (k == "fps_cap" && _fpsCombo.Items.Contains(v)) _fpsCombo.SelectedItem = v;
-                    else if (k == "fps_unlock") _fpsCombo.SelectedItem = (v == "0") ? "30 FPS" : "60 FPS";
-                    else if (k == "fsr" && _fsrCombo.Items.Contains(v)) _fsrCombo.SelectedItem = v;
-                    else if (k == "fsr_fg") _fsrFgBox.Checked = (v == "1");
-                    else if (k == "borderless") _borderlessBox.Checked = (v != "0");
-                    else if (k == "water_fast") _waterFastBox.Checked = (v != "0");
-                    else if (k == "fps_overlay") _fpsOverlayBox.Checked = (v != "0");
+                    else if (k == "upscaler" && _upscalerCombo.Items.Contains(v)) _upscalerCombo.SelectedItem = v;
+                    else if (k == "skip_intro") _skipIntroBox.Checked = (v != "0");
+                    else if (k == "perf_overlay") _perfOverlayBox.Checked = (v == "1");
                 }
             }
             catch { }
@@ -586,96 +408,66 @@ namespace LarperAmd
                 {
                     "exe_path=" + _exeBox.Text.Trim(),
                     "output=" + _resCombo.Text.Trim(),
-                    "scale=" + (_scaleCombo.SelectedItem != null ? _scaleCombo.SelectedItem.ToString() : "0.75"),
                     "fps_cap=" + (_fpsCombo.SelectedItem != null ? _fpsCombo.SelectedItem.ToString() : "60 FPS"),
-                    "fsr=" + (_fsrCombo.SelectedItem != null ? _fsrCombo.SelectedItem.ToString() : "Off"),
-                    "fsr_fg=" + (_fsrFgBox.Checked ? "1" : "0"),
-                    "borderless=" + (_borderlessBox.Checked ? "1" : "0"),
-                    "water_fast=" + (_waterFastBox.Checked ? "1" : "0"),
-                    "fps_overlay=" + (_fpsOverlayBox.Checked ? "1" : "0"),
+                    "upscaler=" + (_upscalerCombo.SelectedItem != null ? _upscalerCombo.SelectedItem.ToString() : "AMD FSR (FSR 4 / 3.1 + FG)"),
+                    "skip_intro=" + (_skipIntroBox.Checked ? "1" : "0"),
+                    "perf_overlay=" + (_perfOverlayBox.Checked ? "1" : "0"),
                 };
                 File.WriteAllLines(_iniPath, lines);
             }
             catch { }
         }
 
-        private void PopulateRuntimeEnv(ProcessStartInfo psi, string gameDir, string cacheDir, string dataDir)
+        private static string ComputeSha256(string path)
         {
-            var toRemove = new List<string>();
-            foreach (string key in psi.EnvironmentVariables.Keys)
+            using (var sha = SHA256.Create())
+            using (var fs = File.OpenRead(path))
             {
-                if (key.StartsWith("VICTORY_", StringComparison.OrdinalIgnoreCase))
-                    toRemove.Add(key);
+                var hash = sha.ComputeHash(fs);
+                return BitConverter.ToString(hash).Replace("-", "");
             }
-            foreach (var key in toRemove) psi.EnvironmentVariables.Remove(key);
-
-            foreach (var kv in PresetEnv)
-                psi.EnvironmentVariables[kv.Key] = kv.Value;
-
-            psi.EnvironmentVariables["VICTORY_GAME_DIR"] = gameDir;
-            psi.EnvironmentVariables["VICTORY_CACHE_DIR"] = cacheDir;
-            psi.EnvironmentVariables["VICTORY_DATA_DIR"] = dataDir;
-            psi.EnvironmentVariables["VICTORY_LIVE"] = Path.Combine(_baseDir, "live.txt");
-            psi.EnvironmentVariables["VICTORY_LAUNCHER_DIR"] = _binDir;
-            psi.EnvironmentVariables["VICTORY_CONTROLS_FILE"] = _controlsPath;
-
-            if (File.Exists(_profilePath))
-                psi.EnvironmentVariables["VICTORY_TITLE_PROFILE_DIR"] = _binDir;
-            if (File.Exists(_bcpackPath))
-                psi.EnvironmentVariables["VICTORY_BCPACK_TABLES"] = _bcpackPath;
-
-            var res = _resCombo.Text.Trim();
-            if (string.Equals(res, "2560x1440", StringComparison.OrdinalIgnoreCase))
-            {
-                psi.EnvironmentVariables["VICTORY_NATIVE_1440P"] = "1";
-            }
-            else if (!string.IsNullOrEmpty(res))
-            {
-                psi.EnvironmentVariables["VICTORY_OUTPUT_SIZE"] = res;
-                psi.EnvironmentVariables["VICTORY_OUTPUT_WIDE"] = res;
-            }
-
-            psi.EnvironmentVariables["VICTORY_DISPLAY"] = _borderlessBox.Checked ? "borderless" : "fullscreen";
-            psi.EnvironmentVariables["VICTORY_BORDERLESS"] = _borderlessBox.Checked ? "1" : "0";
-
-            var fsrSel = _fsrCombo.SelectedItem != null ? _fsrCombo.SelectedItem.ToString() : "Off";
-            bool hasFfx = Directory.Exists(_fidelityFxDir);
-            if (hasFfx)
-                psi.EnvironmentVariables["VICTORY_FIDELITYFX_DIR"] = _fidelityFxDir;
-
-            if (hasFfx && fsrSel != "Off")
-            {
-                string mode = "quality";
-                if (fsrSel.StartsWith("Balanced")) mode = "balanced";
-                else if (fsrSel.StartsWith("Performance")) mode = "performance";
-                else if (fsrSel.StartsWith("Ultra")) mode = "ultra_performance";
-                psi.EnvironmentVariables["VICTORY_FSR_UPSCALE"] = mode;
-                if (_fsrFgBox.Checked)
-                    psi.EnvironmentVariables["VICTORY_FSR_FRAMEGEN"] = "1";
-            }
-            else
-            {
-                var scale = _scaleCombo.SelectedItem != null ? _scaleCombo.SelectedItem.ToString() : "0.75";
-                psi.EnvironmentVariables["VICTORY_RENDER_SCALE"] = scale;
-            }
-
-            var fpsSel = _fpsCombo.SelectedItem != null ? _fpsCombo.SelectedItem.ToString() : "60 FPS";
-            if (fpsSel == "40 FPS")
-                psi.EnvironmentVariables["VICTORY_FRAME_INTERVAL_MS"] = "25";
-            else if (fpsSel == "60 FPS")
-                psi.EnvironmentVariables["VICTORY_FRAME_INTERVAL_MS"] = "16.667";
-            else if (fpsSel == "Unlocked")
-                psi.EnvironmentVariables["VICTORY_FRAME_INTERVAL_MS"] = "0";
-
-            if (_waterFastBox.Checked)
-                psi.EnvironmentVariables["VICTORY_WATER_LEAVE_OUT"] = "1";
-            if (_fpsOverlayBox.Checked)
-                psi.EnvironmentVariables["VICTORY_FPS_OVERLAY"] = "1";
         }
 
-        private bool EnsureTargetExe(out string targetExe)
+        private async Task EnsureFidelityFxAsync()
         {
-            targetExe = _exeBox.Text.Trim();
+            if (HasFidelityFx()) return;
+            Directory.CreateDirectory(_fsrDir);
+            _progressBar.Visible = true;
+            try
+            {
+                using (var wc = new WebClient())
+                {
+                    foreach (var kv in FfxFiles)
+                    {
+                        var dst = Path.Combine(_fsrDir, kv.Key);
+                        if (File.Exists(dst)) continue;
+                        _statusLabel.Text = "Downloading " + kv.Key + " (AMD GPUOpen)...";
+                        var tmp = dst + ".part";
+                        await wc.DownloadFileTaskAsync(new Uri(FfxBaseUrl + "/" + kv.Key), tmp);
+                        var actual = ComputeSha256(tmp);
+                        if (!string.Equals(actual, kv.Value, StringComparison.OrdinalIgnoreCase))
+                        {
+                            try { File.Delete(tmp); } catch { }
+                            throw new Exception("SHA-256 mismatch for " + kv.Key);
+                        }
+                        if (File.Exists(dst)) File.Delete(dst);
+                        File.Move(tmp, dst);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _statusLabel.Text = "FSR download skipped (" + ex.Message + "); launching with default upscaler...";
+            }
+            finally
+            {
+                _progressBar.Visible = false;
+            }
+        }
+
+        private async Task LaunchGameAsync()
+        {
+            var targetExe = _exeBox.Text.Trim();
             if (string.IsNullOrEmpty(targetExe) || !File.Exists(targetExe))
             {
                 BrowseExe();
@@ -683,252 +475,35 @@ namespace LarperAmd
                 if (string.IsNullOrEmpty(targetExe) || !File.Exists(targetExe))
                 {
                     _statusLabel.Text = "Please select a valid Scarlett executable.";
-                    return false;
+                    return;
                 }
             }
+
             if (!File.Exists(_runtimeExe))
             {
                 MessageBox.Show(this, "Missing runtime executable:\n" + _runtimeExe, "Larper AMD", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return false;
-            }
-            SaveSettings();
-            return true;
-        }
-
-        private async Task OnPrimaryButtonClickAsync()
-        {
-            if (_isWarming)
-            {
-                _skipWarmRequested = true;
-                _launchBtn.Enabled = false;
-                _statusLabel.Text = "Skipping remaining pre-compilation, launching game...";
-                try { if (_warmProc != null && !_warmProc.HasExited) _warmProc.Kill(); } catch { }
                 return;
             }
 
-            string targetExe;
-            if (!EnsureTargetExe(out targetExe)) return;
+            SaveSettings();
 
-            var gameDir = Path.GetDirectoryName(targetExe);
-            if (!IsShadersWarmed(gameDir) || !IsPipelinesWarmed())
-            {
-                await WarmAllAsync(gameDir, launchAfter: true);
-            }
-
-            await LaunchGameAsync(targetExe);
-        }
-
-        private async Task ManualWarmAsync()
-        {
-            if (_isWarming || _gameProc != null) return;
-            string targetExe;
-            if (!EnsureTargetExe(out targetExe)) return;
-            var gameDir = Path.GetDirectoryName(targetExe);
-            await WarmAllAsync(gameDir, launchAfter: false);
-            UpdateReadyStatus();
-        }
-
-        private async Task WarmAllAsync(string gameDir, bool launchAfter)
-        {
-            var cacheDir = Path.Combine(_baseDir, "cache");
-            var dataDir = Path.Combine(_baseDir, "data");
-            Directory.CreateDirectory(cacheDir);
-            Directory.CreateDirectory(dataDir);
-
-            _isWarming = true;
-            _skipWarmRequested = false;
+            _launchBtn.Enabled = false;
             _browseBtn.Enabled = false;
-            _warmLink.Enabled = false;
-            _progressBar.Style = ProgressBarStyle.Marquee;
-            _progressBar.Visible = true;
-            _launchBtn.BackColor = Color.FromArgb(56, 59, 72);
-            _launchBtn.Text = launchAfter ? "SKIP & LAUNCH NOW" : "CANCEL WARM-UP";
+            _launchBtn.BackColor = Color.FromArgb(80, 40, 40);
+            _launchBtn.Text = "PREPARING...";
 
-            try
+            bool useFsr = _upscalerCombo.SelectedIndex == 0;
+            if (useFsr && !HasFidelityFx())
             {
-                // Stage 1: Translate Xbox shaders -> PC DXIL
-                if (!IsShadersWarmed(gameDir))
-                {
-                    _statusLabel.Text = "Stage 1/2: Translating shaders (first run)...";
-                    int code = await RunWarmStepAsync(
-                        "shaders \"" + gameDir + "\"",
-                        gameDir, cacheDir, dataDir,
-                        line =>
-                        {
-                            var m = ShaderCountRx.Match(line);
-                            if (m.Success)
-                            {
-                                var count = int.Parse(m.Groups[1].Value);
-                                var secs = m.Groups[2].Value;
-                                BeginInvoke((Action)(() =>
-                                {
-                                    if (_isWarming && !_skipWarmRequested)
-                                        _statusLabel.Text = string.Format("Stage 1/2: Translating shaders... {0:N0} cached ({1}s)", count, secs);
-                                }));
-                            }
-                        });
-                    if (code == 0 && !_skipWarmRequested)
-                    {
-                        try
-                        {
-                            Directory.CreateDirectory(Path.GetDirectoryName(ShaderWarmMarkerPath()));
-                            File.WriteAllText(ShaderWarmMarkerPath(), gameDir);
-                        }
-                        catch { }
-                    }
-                }
-
-                // Stage 2: Pre-compile AMD D3D12 PSOs from pipelines.bin
-                if (!_skipWarmRequested && !IsPipelinesWarmed())
-                {
-                    _statusLabel.Text = "Stage 2/2: Pre-compiling GPU pipelines (one-time)...";
-                    int code = await RunWarmStepAsync(
-                        "warm",
-                        gameDir, cacheDir, dataDir,
-                        line =>
-                        {
-                            var m = PipelineCountRx.Match(line);
-                            if (m.Success)
-                            {
-                                var done = int.Parse(m.Groups[1].Value);
-                                var total = int.Parse(m.Groups[2].Value);
-                                var secs = m.Groups[3].Value;
-                                int pct = total > 0 ? Math.Min(100, (int)((long)done * 100 / total)) : 0;
-                                BeginInvoke((Action)(() =>
-                                {
-                                    if (_isWarming && !_skipWarmRequested)
-                                    {
-                                        _progressBar.Style = ProgressBarStyle.Continuous;
-                                        _progressBar.Minimum = 0;
-                                        _progressBar.Maximum = 100;
-                                        _progressBar.Value = pct;
-                                        _statusLabel.Text = string.Format("Stage 2/2: Compiling pipelines... {0:N0} / {1:N0} ({2}% • {3}s)", done, total, pct, secs);
-                                    }
-                                }));
-                            }
-                        });
-                    if (code == 0 && !_skipWarmRequested)
-                    {
-                        try
-                        {
-                            Directory.CreateDirectory(Path.GetDirectoryName(PipelineWarmMarkerPath()));
-                            File.WriteAllText(PipelineWarmMarkerPath(), "ok");
-                        }
-                        catch { }
-                    }
-                }
-
-                if (!_skipWarmRequested)
-                    _statusLabel.Text = launchAfter ? "Cache warmed! Launching..." : "Shader & pipeline cache warmed!";
+                await EnsureFidelityFxAsync();
             }
-            catch (Exception ex)
-            {
-                _statusLabel.Text = "Pre-compile warning: " + ex.Message;
-            }
-            finally
-            {
-                _warmProc = null;
-                _isWarming = false;
-                _progressBar.Visible = false;
-                _browseBtn.Enabled = true;
-                _warmLink.Enabled = true;
-                _launchBtn.Enabled = true;
-                _launchBtn.BackColor = AmdRed;
-                _launchBtn.Text = "LAUNCH GAME";
-            }
-        }
 
-        private async Task<int> RunWarmStepAsync(string arguments, string gameDir, string cacheDir, string dataDir, Action<string> onLine)
-        {
-            var psi = new ProcessStartInfo
-            {
-                FileName = _runtimeExe,
-                Arguments = arguments,
-                WorkingDirectory = _baseDir,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            PopulateRuntimeEnv(psi, gameDir, cacheDir, dataDir);
-
-            _warmProc = new Process { StartInfo = psi };
-            _warmProc.Start();
-
-            return await Task.Run(() =>
-            {
-                var errDrain = Task.Run(() =>
-                {
-                    try { while (_warmProc.StandardError.ReadLine() != null) { } } catch { }
-                });
-                try
-                {
-                    string line;
-                    while ((line = _warmProc.StandardOutput.ReadLine()) != null)
-                    {
-                        onLine(line.Trim());
-                    }
-                }
-                catch { }
-                _warmProc.WaitForExit();
-                try { errDrain.Wait(1000); } catch { }
-                return _warmProc.ExitCode;
-            });
-        }
-
-        private void SeedPipelineHints(string cacheDir)
-        {
-            try
-            {
-                var pipeDir = Path.Combine(cacheDir, "pipelines");
-                Directory.CreateDirectory(pipeDir);
-
-                foreach (var name in new[] { "early-pipelines.txt", "slow-pipelines.txt" })
-                {
-                    var seedPath = Path.Combine(_binDir, name);
-                    if (!File.Exists(seedPath)) continue;
-
-                    var dstPath = Path.Combine(pipeDir, name);
-                    if (!File.Exists(dstPath))
-                    {
-                        File.Copy(seedPath, dstPath, false);
-                        continue;
-                    }
-
-                    var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var line in File.ReadAllLines(dstPath))
-                    {
-                        var trimmed = line.Trim();
-                        if (trimmed.Length == 0) continue;
-                        existing.Add(trimmed.Split(' ')[0]);
-                    }
-
-                    var toAppend = new List<string>();
-                    foreach (var line in File.ReadAllLines(seedPath))
-                    {
-                        var trimmed = line.Trim();
-                        if (trimmed.Length == 0) continue;
-                        if (existing.Add(trimmed.Split(' ')[0]))
-                            toAppend.Add(trimmed);
-                    }
-
-                    if (toAppend.Count > 0)
-                        File.AppendAllLines(dstPath, toAppend);
-                }
-            }
-            catch { }
-        }
-
-        private async Task LaunchGameAsync(string targetExe)
-        {
             var gameDir = Path.GetDirectoryName(targetExe);
             var cacheDir = Path.Combine(_baseDir, "cache");
             var dataDir = Path.Combine(_baseDir, "data");
             Directory.CreateDirectory(cacheDir);
             Directory.CreateDirectory(dataDir);
-            SeedPipelineHints(cacheDir);
 
-            // Clean up any stray runtime process
             try
             {
                 foreach (var p in Process.GetProcessesByName("larper-runtime"))
@@ -938,24 +513,53 @@ namespace LarperAmd
             }
             catch { }
 
+            var args = "run \"" + targetExe + "\" --execute --console series-x";
+            if (_skipIntroBox.Checked)
+                args += " -- -skipToIIS";
+
             var psi = new ProcessStartInfo
             {
                 FileName = _runtimeExe,
-                Arguments = "run \"" + targetExe + "\" --execute --console series-x",
+                Arguments = args,
                 WorkingDirectory = _baseDir,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
             };
-            PopulateRuntimeEnv(psi, gameDir, cacheDir, dataDir);
 
-            _launchBtn.Enabled = false;
-            _browseBtn.Enabled = false;
-            _warmLink.Enabled = false;
-            _launchBtn.BackColor = Color.FromArgb(80, 40, 40);
+            // Clear inherited LARP_* vars
+            var toRemove = new List<string>();
+            foreach (string key in psi.EnvironmentVariables.Keys)
+            {
+                if (key.StartsWith("LARP_", StringComparison.OrdinalIgnoreCase))
+                    toRemove.Add(key);
+            }
+            foreach (var key in toRemove) psi.EnvironmentVariables.Remove(key);
+
+            psi.EnvironmentVariables["LARP_GAME_DIR"] = gameDir;
+            psi.EnvironmentVariables["LARP_CACHE_DIR"] = cacheDir;
+            psi.EnvironmentVariables["LARP_DATA_DIR"] = dataDir;
+            psi.EnvironmentVariables["LARP_FSR_PATH"] = _fsrDir;
+            psi.EnvironmentVariables["LARP_UPSCALER"] = useFsr ? "fsr" : "off";
+
+            if (Directory.Exists(_shaderReplaceDir))
+                psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = _shaderReplaceDir;
+            if (File.Exists(_bindingsPath))
+                psi.EnvironmentVariables["LARP_MNK_BINDINGS"] = _bindingsPath;
+
+            var fpsSel = _fpsCombo.SelectedItem != null ? _fpsCombo.SelectedItem.ToString() : "60 FPS";
+            psi.EnvironmentVariables["LARP_FRAME_RATE"] = fpsSel.Split(' ')[0];
+
+            var res = _resCombo.Text.Trim();
+            if (!string.IsNullOrEmpty(res) && !string.Equals(res, "default", StringComparison.OrdinalIgnoreCase))
+                psi.EnvironmentVariables["LARP_RESOLUTION"] = res;
+
+            if (_perfOverlayBox.Checked)
+                psi.EnvironmentVariables["LARP_PERF_OVERLAY"] = "1";
+
             _launchBtn.Text = "RUNNING...";
-            _statusLabel.Text = "Launching " + Path.GetFileName(targetExe) + "... (F1 menu, F3 stats)";
+            _statusLabel.Text = "Running " + Path.GetFileName(targetExe) + "  (F10: FSR/FG menu, F9: stats)";
             _logLink.Visible = true;
 
             try
@@ -1002,7 +606,6 @@ namespace LarperAmd
                 _gameProc = null;
                 _launchBtn.Enabled = true;
                 _browseBtn.Enabled = true;
-                _warmLink.Enabled = true;
                 _launchBtn.BackColor = AmdRed;
                 _launchBtn.Text = "LAUNCH GAME";
             }
