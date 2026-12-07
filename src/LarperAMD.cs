@@ -47,6 +47,7 @@ namespace LarperAmd
         private readonly ComboBox _fpsCombo;
         private readonly ComboBox _upscalerCombo;
         private readonly ComboBox _inputCombo;
+        private readonly ComboBox _consoleCombo;
         private readonly CheckBox _skipIntroBox;
         private readonly CheckBox _perfOverlayBox;
         private readonly Button _launchBtn;
@@ -185,7 +186,7 @@ namespace LarperAmd
             var nativeRes = Screen.PrimaryScreen != null
                 ? Screen.PrimaryScreen.Bounds.Width + "x" + Screen.PrimaryScreen.Bounds.Height
                 : "2560x1440";
-            var resPresets = new[] { "2560x1440", nativeRes, "3440x1440", "2560x1080", "3840x1600", "5120x1440", "1920x1080", "3840x2160", "1664x936", "default" };
+            var resPresets = new[] { "2560x1440", nativeRes, "3440x1440", "2560x1080", "3840x1600", "5120x1440", "5120x2160", "1920x1080", "3840x2160", "1664x936", "default" };
             var seenRes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var r in resPresets)
             {
@@ -240,7 +241,7 @@ namespace LarperAmd
             _upscalerCombo.SelectedIndex = 0;
             card.Controls.Add(_upscalerCombo);
 
-            // Row 2: Input Mode
+            // Row 2: Input Mode + Console Profile
             var inputLabel = new Label
             {
                 Text = "INPUT MODE",
@@ -254,7 +255,7 @@ namespace LarperAmd
             _inputCombo = new ComboBox
             {
                 Location = new Point(16, 156),
-                Size = new Size(540, 28),
+                Size = new Size(350, 28),
                 BackColor = InputBg,
                 ForeColor = TextPrimary,
                 FlatStyle = FlatStyle.Flat,
@@ -268,6 +269,29 @@ namespace LarperAmd
             });
             _inputCombo.SelectedIndex = 0;
             card.Controls.Add(_inputCombo);
+
+            var consoleLabel = new Label
+            {
+                Text = "CONSOLE PROFILE",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = TextMuted,
+                Location = new Point(384, 136),
+                AutoSize = true
+            };
+            card.Controls.Add(consoleLabel);
+
+            _consoleCombo = new ComboBox
+            {
+                Location = new Point(384, 156),
+                Size = new Size(172, 28),
+                BackColor = InputBg,
+                ForeColor = TextPrimary,
+                FlatStyle = FlatStyle.Flat,
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            _consoleCombo.Items.AddRange(new object[] { "Xbox Series X", "Xbox Series S" });
+            _consoleCombo.SelectedIndex = 0;
+            card.Controls.Add(_consoleCombo);
 
             // Row 3: Checkboxes
             _skipIntroBox = new CheckBox
@@ -432,6 +456,7 @@ namespace LarperAmd
                     else if (k == "fps_cap" && _fpsCombo.Items.Contains(v)) _fpsCombo.SelectedItem = v;
                     else if (k == "upscaler" && _upscalerCombo.Items.Contains(v)) _upscalerCombo.SelectedItem = v;
                     else if (k == "input_mode" && _inputCombo.Items.Contains(v)) _inputCombo.SelectedItem = v;
+                    else if (k == "console_profile" && _consoleCombo.Items.Contains(v)) _consoleCombo.SelectedItem = v;
                     else if (k == "skip_intro") _skipIntroBox.Checked = (v != "0");
                     else if (k == "perf_overlay") _perfOverlayBox.Checked = (v == "1");
                 }
@@ -450,6 +475,7 @@ namespace LarperAmd
                     "fps_cap=" + (_fpsCombo.SelectedItem != null ? _fpsCombo.SelectedItem.ToString() : "60 FPS"),
                     "upscaler=" + (_upscalerCombo.SelectedItem != null ? _upscalerCombo.SelectedItem.ToString() : "AMD FSR (FSR 4 / 3.1 + FG)"),
                     "input_mode=" + (_inputCombo.SelectedItem != null ? _inputCombo.SelectedItem.ToString() : "Xbox Controller (Native XInput)"),
+                    "console_profile=" + (_consoleCombo.SelectedItem != null ? _consoleCombo.SelectedItem.ToString() : "Xbox Series X"),
                     "skip_intro=" + (_skipIntroBox.Checked ? "1" : "0"),
                     "perf_overlay=" + (_perfOverlayBox.Checked ? "1" : "0"),
                 };
@@ -553,7 +579,8 @@ namespace LarperAmd
             }
             catch { }
 
-            var args = "run \"" + targetExe + "\" --execute --console series-x";
+            var consoleArg = (_consoleCombo.SelectedIndex == 1) ? "series-s" : "series-x";
+            var args = "run \"" + targetExe + "\" --execute --console " + consoleArg;
             if (_skipIntroBox.Checked)
                 args += " -- -skipToIIS";
 
