@@ -1,14 +1,31 @@
 # Larper AMD
 
-Portable Windows RDNA launcher for running Xbox Series (Scarlett) executables with an AMD-tuned preset, automatic first-run shader pre-compilation, and portable saves/caches.
+Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Series (Scarlett) executables with native **AMD FSR 4 / FSR 3.1** upscaling, **FSR 2× / MVFG** frame generation, true ultrawide support, and portable saves/caches.
+
+## What's New in v1.3
+
+- **AMD RDNA 4 (RX 9060 XT / 9070 XT) Stability & Visual Fixes**
+  - Fixed `amdxc64.dll` (`0xC0000005`) DX12 shader compiler crashes on compute shaders.
+  - Fixed black scene lighting / missing global illumination by aligning descriptor heap view limits (`1,000,000` views) with replacement shaders.
+  - Fixed frozen character mouths and blinking eyelids on AMD RDNA GPUs using globally coherent UAV views across WGP compute barriers.
+  - Added automatic per-shader `Wave64 -> Wave32` fallback while keeping native AMD `Wave64` execution everywhere else.
+- **Native Ultrawide & Super-Ultrawide Support**
+  - Built-in presets for `2560x1080`, `3440x1440`, `3840x1080`, `3840x1600`, `5120x1440`, and `5120x2160`, plus automatic primary display detection and custom `WxH` entry — with proper ultrawide UI memory pool and HUD scaling.
+- **Native AMD FSR 4 / 3.1 & Frame Generation**
+  - Bundles official **AMD FidelityFX 2.4.0** (`FSR 4.1.2` / `FSR 3.1.6` upscaling + `FSR 2×` Frame Generation, with `MVFG` up to `6×` also available live in the `F10` menu).
+- **Console Profile & Input Mode Selectors**
+  - **Console Profile:** switch between `Xbox Series X` and `Xbox Series S` (lighter memory/graphics profile).
+  - **Input Mode:** `Xbox Controller (Native XInput)` (default), `PlayStation / SDL3 Controller`, or `Mouse & Keyboard + Controller (bindings.ini)`.
+- **Performance & Streaming Improvements**
+  - Faster shader translation, reduced pipeline compilation hitches, improved DirectStorage staging and audio hot paths, and water reflection fixes.
 
 ## Features
 
 - **Zero-install portable layout** — unzip anywhere and run `LarperAMD.exe`.
-- **Automatic first-run shader pre-compilation** — scans your game folder and pre-compiles shaders across all CPU cores into `.\cache\` before launching, with a live progress bar and **Skip & Launch Now** option.
-- **AMD RDNA preset** — pre-configured for smooth frame pacing and high GPU utilization on Radeon GPUs.
-- **Configurable output** — output resolution, internal render scale (`0.67`–`1.00`, `0.75` default), 60 FPS unlock, and borderless fullscreen, saved automatically to `larper.ini`.
-- **Read-only game folder** — your game directory is never modified; saves (`.\data\`) and shader caches (`.\cache\`) stay beside `LarperAMD.exe`.
+- **In-game live settings (`F10`)** — adjust FSR quality mode (`quality`, `balanced`, `performance`, `ultra performance`), sharpening, Frame Generation (`2×` FSR or `MVFG`), texture detail (`full`, `1 level down`, `2 levels down`), and more live.
+- **Live performance & VRAM overlay (`F9`)** — monitor FPS, frame time, and GPU/VRAM usage in real time.
+- **Borderless fullscreen (`Alt+Enter`)** — toggle borderless fullscreen at any time.
+- **Read-only game folder** — your game directory is never modified; saves (`.\data\`) and shader/pipeline caches (`.\cache\`) stay beside `LarperAMD.exe`.
 
 ## Building
 
@@ -18,7 +35,7 @@ Requires Windows with .NET Framework 4.x (`csc.exe`, built into Windows 10/11).
 # Compile LarperAMD.exe into .\dist\Larper AMD\
 .\build.ps1
 
-# Compile and package LarperAMD.zip (supplying the folder containing larper-runtime.exe and bcpack-tables.bin)
+# Compile and package LarperAMD.zip with runtime binaries
 .\build.ps1 -RuntimeDir "C:\path\to\runtime-bin" -Zip
 ```
 
@@ -30,15 +47,19 @@ Larper AMD/
 ├── README.txt
 └── bin/
     ├── larper-runtime.exe
-    └── bcpack-tables.bin
+    ├── SDL3.dll
+    ├── D3D12/
+    ├── fsr/
+    └── shader-replace/
 ```
 
 On first run, `LarperAMD.exe` creates `larper.ini`, `larper.log`, `cache/`, and `data/` beside itself.
 
-## AMD Adrenalin Tip
+## Recommended AMD Settings
 
-For ~2× displayed FPS on supported Radeon GPUs, enable **AMD Fluid Motion Frames (AFMF)** for `bin\larper-runtime.exe` in AMD Software: Adrenalin Edition.
+- **16 GB RDNA 4 (e.g. RX 9060 XT / 9070 XT):** `2560x1440` or `3440x1440`, **AMD FSR (`Performance` or `Balanced`)**, **Texture detail: `1 level down`** (in `F10` if VRAM approaches 100%), **Frame Generation: `2×`**, and **`Alt+Enter`** for borderless fullscreen.
+- **8 GB GPUs:** switch **Console Profile** to **`Xbox Series S`** and set **Texture detail** to `1 level down` or `2 levels down` in `F10`.
 
 ## Technical Deep Dive
 
-Read [docs/UMA_TO_RDNA.md](docs/UMA_TO_RDNA.md) for the full engineering story of how we bridged Xbox Series X Unified Memory Architecture (UMA) to discrete AMD RDNA hardware.
+Read [docs/UMA_TO_RDNA.md](docs/UMA_TO_RDNA.md) for the engineering story of bridging Xbox Series X Unified Memory Architecture (UMA) to discrete AMD RDNA hardware.
