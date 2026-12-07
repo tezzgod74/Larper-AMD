@@ -4,6 +4,8 @@ Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Se
 
 ## What's New in v1.3
 
+> Built on the latest upstream **CNF** and **Foxhound** fixes merged with dedicated AMD RDNA 4 stability, facial animation, and ultrawide patches.
+
 - **AMD RDNA 4 (RX 9060 XT / 9070 XT) Stability & Visual Fixes**
   - Fixed `amdxc64.dll` (`0xC0000005`) DX12 shader compiler crashes on compute shaders.
   - Fixed black scene lighting / missing global illumination by aligning descriptor heap view limits (`1,000,000` views) with replacement shaders.

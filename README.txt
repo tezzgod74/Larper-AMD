@@ -22,6 +22,6 @@ Input Modes:
 - Mouse & Keyboard + Controller - customizable via .\bindings.ini
 
 Notes:
-- Includes AMD RDNA fixes for shader compiler stability, full GI/lighting, and character facial animations.
+- Version 1.3 incorporates the latest upstream CNF and Foxhound fixes along with AMD RDNA fixes for shader compiler stability, full GI/lighting, and character facial animations.
 - Your game folder is read-only and is never modified.
 - Saves (.\data\) and caches (.\cache\) stay portable beside LarperAMD.exe.
