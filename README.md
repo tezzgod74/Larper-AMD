@@ -2,24 +2,22 @@
 
 Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Series (Scarlett) executables with native **AMD FSR 4 / FSR 3.1** upscaling, **FSR 2× / MVFG** frame generation, true ultrawide support, and portable saves/caches.
 
-## What's New in v1.3
+## What's New in v1.4
 
-> Built on the latest upstream **CNF** and **Foxhound** fixes merged with dedicated AMD RDNA 4 stability, facial animation, and ultrawide patches.
+> Built on the latest upstream **CNF**, **Foxhound**, and **LarpCity `v1.3.0-amd`** fixes, plus FreeSync/VRR swapchain sizing, universal ultrawide/16:10 support, and controller-only KB+M isolation.
 
-- **AMD RDNA 4 (RX 9060 XT / 9070 XT) Stability & Visual Fixes**
-  - Fixed `amdxc64.dll` (`0xC0000005`) DX12 shader compiler crashes on compute shaders.
-  - Fixed black scene lighting / missing global illumination by aligning descriptor heap view limits (`1,000,000` views) with replacement shaders.
-  - Fixed frozen character mouths and blinking eyelids on AMD RDNA GPUs using globally coherent UAV views across WGP compute barriers.
-  - Added automatic per-shader `Wave64 -> Wave32` fallback while keeping native AMD `Wave64` execution everywhere else.
-- **Native Ultrawide & Super-Ultrawide Support**
-  - Built-in presets for `2560x1080`, `3440x1440`, `3840x1080`, `3840x1600`, `5120x1440`, and `5120x2160`, plus automatic primary display detection and custom `WxH` entry — with proper ultrawide UI memory pool and HUD scaling.
-- **Native AMD FSR 4 / 3.1 & Frame Generation**
-  - Bundles official **AMD FidelityFX 2.4.0** (`FSR 4.1.2` / `FSR 3.1.6` upscaling + `FSR 2×` Frame Generation, with `MVFG` up to `6×` also available live in the `F10` menu).
-- **Console Profile & Input Mode Selectors**
-  - **Console Profile:** switch between `Xbox Series X` and `Xbox Series S` (lighter memory/graphics profile).
-  - **Input Mode:** `Xbox Controller (Native XInput)` (default), `PlayStation / SDL3 Controller`, or `Mouse & Keyboard + Controller (bindings.ini)`.
-- **Performance & Streaming Improvements**
-  - Faster shader translation, reduced pipeline compilation hitches, improved DirectStorage staging and audio hot paths, and water reflection fixes.
+- **FreeSync / VRR Frame-Pacing Fix**
+  - Automatically fits oversized swapchains inside your monitor's native pixels so `ALLOW_TEARING` and **AMD FreeSync / VRR** stay active in windowed and borderless modes (`LARP_FIT_MONITOR=0` opts out).
+- **Major Speed, Stability & Visual Upgrades**
+  - **Scoped shader cache keys** — after a one-time rebuild, future updates only re-translate shaders that actually changed.
+  - **4× faster archive loading** and **lower CPU overhead** in the GPU submit path (`mimalloc` allocator).
+  - **SSR reflections fixed** (no longer resolve in 4×4 blocky squares) and **Wave64 glass banding fixed**.
+  - **30-minute descriptor-table crash fixed**, plus sparse-unmap, fence lifetime, RT index buffer, and audio fixes.
+  - **AMD Anti-Lag 2** (opt-in in `F10`), **`LARP_CORES=ccd`** Ryzen CCD pinning, `120` / `240` FPS caps, and **~430 MB VRAM savings** on <10 GB AMD cards.
+- **Launcher Upgrades (`LarperAMD.exe`)**
+  - **Controller-only mode (`LARP_CONTROLS=pad`):** completely disables Windows keyboard & mouse input/prompts whenever **Xbox Controller** or **PlayStation / SDL3 Controller** is selected.
+  - **Universal Ultrawide & 16:10 Support:** added `3840x1080` (default), `2560x1080`, `3440x1440`, `3840x1600`, `5120x1440`, `5120x2160`, `1920x1200`, and `2560x1600` with native ultrawide HUD scaling.
+  - Includes all **v1.3** AMD RDNA 4 fixes (`amdxc64.dll` crash fix, `1,000,000` view-heap GI/lighting fix, globally coherent UAV mouth/eyelid fix, automatic `Wave64 -> Wave32` fallback, and Console Profile selector).
 
 ## Features
 

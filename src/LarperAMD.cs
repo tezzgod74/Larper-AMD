@@ -186,13 +186,13 @@ namespace LarperAmd
             var nativeRes = Screen.PrimaryScreen != null
                 ? Screen.PrimaryScreen.Bounds.Width + "x" + Screen.PrimaryScreen.Bounds.Height
                 : "2560x1440";
-            var resPresets = new[] { "2560x1440", nativeRes, "3440x1440", "2560x1080", "3840x1600", "5120x1440", "5120x2160", "1920x1080", "3840x2160", "1664x936", "default" };
+            var resPresets = new[] { "3840x1080", "2560x1440", nativeRes, "3440x1440", "2560x1080", "3840x1600", "5120x1440", "5120x2160", "1920x1080", "3840x2160", "1664x936", "default" };
             var seenRes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var r in resPresets)
             {
                 if (seenRes.Add(r)) _resCombo.Items.Add(r);
             }
-            _resCombo.Text = nativeRes;
+            _resCombo.Text = "3840x1080";
             card.Controls.Add(_resCombo);
 
             var fpsLabel = new Label
@@ -616,15 +616,26 @@ namespace LarperAmd
             int inputIdx = _inputCombo.SelectedIndex;
             if (inputIdx == 0)
             {
-                // Xbox Controller (Native XInput): bypass SDL3 & M&K hooks for direct XInput
+                // Xbox Controller (Native XInput): disable KB+M completely and bypass SDL3
+                psi.EnvironmentVariables["LARP_CONTROLS"] = "pad";
+                psi.EnvironmentVariables["LARP_MAP_MOUSE"] = "0";
+                psi.EnvironmentVariables["LARP_MOUSE_CAMERA"] = "0";
                 psi.EnvironmentVariables["LARP_SDL_PATH"] = Path.Combine(_baseDir, "_xinput_only");
             }
-            else if (inputIdx == 2 && File.Exists(_bindingsPath))
+            else if (inputIdx == 1)
             {
-                // Mouse & Keyboard + Controller (SDL3 + bindings.ini)
-                psi.EnvironmentVariables["LARP_MNK_BINDINGS"] = _bindingsPath;
+                // PlayStation / SDL3 Controller: disable KB+M completely, use bin\SDL3.dll
+                psi.EnvironmentVariables["LARP_CONTROLS"] = "pad";
+                psi.EnvironmentVariables["LARP_MAP_MOUSE"] = "0";
+                psi.EnvironmentVariables["LARP_MOUSE_CAMERA"] = "0";
             }
-            // inputIdx == 1: PlayStation / SDL3 Controller (uses bin\SDL3.dll without M&K hooks)
+            else if (inputIdx == 2)
+            {
+                // Mouse & Keyboard + Controller
+                psi.EnvironmentVariables["LARP_CONTROLS"] = "auto";
+                if (File.Exists(_bindingsPath))
+                    psi.EnvironmentVariables["LARP_MNK_BINDINGS"] = _bindingsPath;
+            }
 
             var fpsSel = _fpsCombo.SelectedItem != null ? _fpsCombo.SelectedItem.ToString() : "60 FPS";
             psi.EnvironmentVariables["LARP_FRAME_RATE"] = fpsSel.Split(' ')[0];

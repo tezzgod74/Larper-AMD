@@ -1,4 +1,4 @@
-Larper AMD - Portable RDNA Launcher (v1.3)
+Larper AMD - Portable RDNA Launcher (v1.4)
 ==========================================
 
 1. Unzip this folder anywhere on your PC.
@@ -22,6 +22,7 @@ Input Modes:
 - Mouse & Keyboard + Controller - customizable via .\bindings.ini
 
 Notes:
-- Version 1.3 incorporates the latest upstream CNF and Foxhound fixes along with AMD RDNA fixes for shader compiler stability, full GI/lighting, and character facial animations.
+- Version 1.4 incorporates the latest upstream CNF, Foxhound, and LarpCity v1.3.0-amd fixes, FreeSync/VRR swapchain sizing, scoped shader cache, 4x faster archive loading, AMD Anti-Lag 2 (in F10), and AMD RDNA 4 stability/lighting/facial animation fixes.
+- Controller Input Modes automatically disable Windows keyboard & mouse input (LARP_CONTROLS=pad).
 - Your game folder is read-only and is never modified.
 - Saves (.\data\) and caches (.\cache\) stay portable beside LarperAMD.exe.
