@@ -1,4 +1,4 @@
-Larper AMD - Portable RDNA Launcher (v1.4)
+Larper AMD - Portable RDNA Launcher (v1.5)
 ==========================================
 
 1. Unzip this folder anywhere on your PC.
@@ -16,13 +16,19 @@ In-Game Controls & Overlays:
 - Alt+Enter: Toggle borderless fullscreen
 - Alt+F4: Close cleanly
 
+Owned Add-ons (optional):
+- If you own add-ons for the game on your console account, enter their store IDs in "Owned add-ons", separated by commas.
+- Leave it empty to own none (the default). Each store check the game makes is listed once in larper.log.
+
 Input Modes:
 - Xbox Controller (Native XInput) - default for Xbox controllers
 - PlayStation / SDL3 Controller - DualSense / DualShock support via SDL3
 - Mouse & Keyboard + Controller - customizable via .\bindings.ini
 
 Notes:
-- Version 1.4 incorporates the latest upstream CNF, Foxhound, and LarpCity v1.3.0-amd fixes, FreeSync/VRR swapchain sizing, scoped shader cache, 4x faster archive loading, AMD Anti-Lag 2 (in F10), and AMD RDNA 4 stability/lighting/facial animation fixes.
+- Version 1.5 keeps the stable LarpCity v1.3.0-amd base of v1.4 and adds 11 stability and visual fixes backported from upstream LarpCity (mirror make-up dark face, ray-tracing updates, shadow copies, descriptor views, DirectStorage and async lifetimes), freed descriptor slot fixes for AMD, and the Owned add-ons setting.
+- The first launch after updating from v1.4 re-translates the shaders the fixes changed; later launches start as before.
+- GPU crash diagnostics (DRED) are always on, and larper.log is written as the game runs.
 - Controller Input Modes automatically disable Windows keyboard & mouse input (LARP_CONTROLS=pad).
 - Your game folder is read-only and is never modified.
 - Saves (.\data\) and caches (.\cache\) stay portable beside LarperAMD.exe.

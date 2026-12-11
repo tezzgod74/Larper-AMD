@@ -2,6 +2,23 @@
 
 Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Series (Scarlett) executables with native **AMD FSR 4 / FSR 3.1** upscaling, **FSR 2× / MVFG** frame generation, true ultrawide support, and portable saves/caches.
 
+## What's New in v1.5
+
+> Stays on the stable **LarpCity `v1.3.0-amd`** base of v1.4 and backports **11 upstream LarpCity fixes**, adds AMD descriptor-slot fixes, and a launcher setting for add-ons you own.
+
+- **Backported upstream LarpCity fixes**
+  - **Mirror make-up no longer turns faces dark and glossy** (compact pixel exports routed to the enabled targets, scalar table reads bounded).
+  - **Ray tracing:** in-place acceleration-structure updates are validated, with barriers between overlapping builds in one batch.
+  - **Shadow copies:** a relay's reference only takes what reached title memory, and removed shadows are retired outside the buffers lock.
+  - **Descriptors:** the backing buffer stays alive inside shifted views, and typed buffer views may reach 4 KiB past their last element.
+  - **Lifetimes and locking:** DirectStorage file references are kept across queued reads, async completion queues and callbacks are retained before the status is published, read-lock unlocks no longer release an active write lock, and stream pipeline bytecode is read unaligned.
+- **AMD descriptor-slot fixes**
+  - Freed buffer slots are held until the card is done with them, and write-combined stores are flushed around slot publication.
+- **Launcher Upgrades (`LarperAMD.exe`)**
+  - **Owned add-ons:** enter the store IDs of add-ons you own on your console account, separated by commas (`LARP_OWNED_ADDONS`). Empty by default, which owns none. Each store check the game makes is listed once in `larper.log`.
+  - **GPU crash diagnostics (DRED) always on**, and `larper.log` is written as the game runs instead of at exit.
+- **Updating from v1.4:** the first launch re-translates the shaders these fixes changed; later launches start as before.
+
 ## What's New in v1.4
 
 > Built on the latest upstream **CNF**, **Foxhound**, and **LarpCity `v1.3.0-amd`** fixes, plus FreeSync/VRR swapchain sizing, universal ultrawide/16:10 support, and controller-only KB+M isolation.
