@@ -50,6 +50,7 @@ namespace LarperAmd
         private readonly ComboBox _consoleCombo;
         private readonly CheckBox _skipIntroBox;
         private readonly CheckBox _perfOverlayBox;
+        private readonly TextBox _addonsBox;
         private readonly Button _launchBtn;
         private readonly ProgressBar _progressBar;
         private readonly Label _statusLabel;
@@ -90,7 +91,7 @@ namespace LarperAmd
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(620, 460);
+            ClientSize = new Size(620, 516);
             BackColor = BgDark;
             ForeColor = TextPrimary;
             Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
@@ -123,7 +124,7 @@ namespace LarperAmd
             var card = new Panel
             {
                 Location = new Point(24, 80),
-                Size = new Size(572, 270),
+                Size = new Size(572, 326),
                 BackColor = PanelDark
             };
             Controls.Add(card);
@@ -313,12 +314,34 @@ namespace LarperAmd
             card.Controls.Add(_skipIntroBox);
             card.Controls.Add(_perfOverlayBox);
 
+            // Row 4: Owned add-ons (LARP_OWNED_ADDONS)
+            var addonsLabel = new Label
+            {
+                Text = "OWNED ADD-ONS  (store IDs separated by commas, or \"all\"; empty = none)",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = TextMuted,
+                Location = new Point(16, 224),
+                AutoSize = true
+            };
+            card.Controls.Add(addonsLabel);
+
+            _addonsBox = new TextBox
+            {
+                Location = new Point(16, 244),
+                Size = new Size(540, 28),
+                BackColor = InputBg,
+                ForeColor = TextPrimary,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Segoe UI", 9.5f)
+            };
+            card.Controls.Add(_addonsBox);
+
             var tipLabel = new Label
             {
                 Text = "In-game: press F10 for live FSR quality, sharpening & FSR Frame Generation settings, and F9 for live FPS/VRAM stats. Key bindings: .\\bindings.ini",
                 Font = new Font("Segoe UI", 8f),
                 ForeColor = TextMuted,
-                Location = new Point(16, 222),
+                Location = new Point(16, 278),
                 Size = new Size(540, 36)
             };
             card.Controls.Add(tipLabel);
@@ -327,7 +350,7 @@ namespace LarperAmd
             _launchBtn = new Button
             {
                 Text = "LAUNCH GAME",
-                Location = new Point(24, 364),
+                Location = new Point(24, 420),
                 Size = new Size(572, 46),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = AmdRed,
@@ -344,7 +367,7 @@ namespace LarperAmd
             // Progress bar (visible while fetching AMD FidelityFX DLLs if missing)
             _progressBar = new ProgressBar
             {
-                Location = new Point(24, 416),
+                Location = new Point(24, 472),
                 Size = new Size(572, 6),
                 Style = ProgressBarStyle.Marquee,
                 MarqueeAnimationSpeed = 28,
@@ -358,7 +381,7 @@ namespace LarperAmd
                 Text = "Ready",
                 ForeColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(24, 429),
+                Location = new Point(24, 485),
                 Size = new Size(480, 20)
             };
             Controls.Add(_statusLabel);
@@ -370,7 +393,7 @@ namespace LarperAmd
                 ActiveLinkColor = Color.White,
                 VisitedLinkColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(536, 429),
+                Location = new Point(536, 485),
                 AutoSize = true,
                 Visible = false
             };
@@ -459,6 +482,7 @@ namespace LarperAmd
                     else if (k == "console_profile" && _consoleCombo.Items.Contains(v)) _consoleCombo.SelectedItem = v;
                     else if (k == "skip_intro") _skipIntroBox.Checked = (v != "0");
                     else if (k == "perf_overlay") _perfOverlayBox.Checked = (v == "1");
+                    else if (k == "owned_addons") _addonsBox.Text = v;
                 }
             }
             catch { }
@@ -478,6 +502,7 @@ namespace LarperAmd
                     "console_profile=" + (_consoleCombo.SelectedItem != null ? _consoleCombo.SelectedItem.ToString() : "Xbox Series X"),
                     "skip_intro=" + (_skipIntroBox.Checked ? "1" : "0"),
                     "perf_overlay=" + (_perfOverlayBox.Checked ? "1" : "0"),
+                    "owned_addons=" + _addonsBox.Text.Trim(),
                 };
                 File.WriteAllLines(_iniPath, lines);
             }
@@ -609,6 +634,7 @@ namespace LarperAmd
             psi.EnvironmentVariables["LARP_DATA_DIR"] = dataDir;
             psi.EnvironmentVariables["LARP_FSR_PATH"] = _fsrDir;
             psi.EnvironmentVariables["LARP_UPSCALER"] = useFsr ? "fsr" : "off";
+            psi.EnvironmentVariables["LARP_D3D12_DRED"] = "1";
 
             if (Directory.Exists(_shaderReplaceDir))
                 psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = _shaderReplaceDir;
@@ -647,6 +673,11 @@ namespace LarperAmd
             if (_perfOverlayBox.Checked)
                 psi.EnvironmentVariables["LARP_PERF_OVERLAY"] = "1";
 
+            // Add-ons owned on the console account; unset means none.
+            var addons = _addonsBox.Text.Trim();
+            if (!string.IsNullOrEmpty(addons))
+                psi.EnvironmentVariables["LARP_OWNED_ADDONS"] = addons;
+
             _launchBtn.Text = "RUNNING...";
             _statusLabel.Text = "Running " + Path.GetFileName(targetExe) + "  (F10: FSR/FG menu, F9: stats)";
             _logLink.Visible = true;
@@ -658,7 +689,7 @@ namespace LarperAmd
 
                 int code = await Task.Run(() =>
                 {
-                    using (var log = new StreamWriter(_logPath, false, System.Text.Encoding.UTF8, 65536))
+                    using (var log = new StreamWriter(_logPath, false, System.Text.Encoding.UTF8, 65536) { AutoFlush = true })
                     {
                         var errTask = Task.Run(() =>
                         {
