@@ -51,6 +51,7 @@ namespace LarperAmd
         private readonly CheckBox _skipIntroBox;
         private readonly CheckBox _perfOverlayBox;
         private readonly TextBox _addonsBox;
+        private readonly ComboBox _mipBiasCombo;
         private readonly Button _launchBtn;
         private readonly ProgressBar _progressBar;
         private readonly Label _statusLabel;
@@ -91,7 +92,7 @@ namespace LarperAmd
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(620, 516);
+            ClientSize = new Size(620, 574);
             BackColor = BgDark;
             ForeColor = TextPrimary;
             Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
@@ -124,7 +125,7 @@ namespace LarperAmd
             var card = new Panel
             {
                 Location = new Point(24, 80),
-                Size = new Size(572, 326),
+                Size = new Size(572, 384),
                 BackColor = PanelDark
             };
             Controls.Add(card);
@@ -336,12 +337,41 @@ namespace LarperAmd
             };
             card.Controls.Add(_addonsBox);
 
+            // Row 5: Texture sharpness under the upscaler (LARP_MIP_BIAS)
+            var mipBiasLabel = new Label
+            {
+                Text = "TEXTURE SHARPNESS  (with the upscaler on)",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = TextMuted,
+                Location = new Point(16, 282),
+                AutoSize = true
+            };
+            card.Controls.Add(mipBiasLabel);
+
+            _mipBiasCombo = new ComboBox
+            {
+                Location = new Point(16, 302),
+                Size = new Size(350, 28),
+                BackColor = InputBg,
+                ForeColor = TextPrimary,
+                FlatStyle = FlatStyle.Flat,
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            _mipBiasCombo.Items.AddRange(new object[]
+            {
+                "Off (game default)",
+                "Sharper (auto-soft, AMD FSR formula)",
+                "Sharpest (auto, may shimmer)"
+            });
+            _mipBiasCombo.SelectedIndex = 0;
+            card.Controls.Add(_mipBiasCombo);
+
             var tipLabel = new Label
             {
                 Text = "In-game: press F10 for live FSR quality, sharpening & FSR Frame Generation settings, and F9 for live FPS/VRAM stats. Key bindings: .\\bindings.ini",
                 Font = new Font("Segoe UI", 8f),
                 ForeColor = TextMuted,
-                Location = new Point(16, 278),
+                Location = new Point(16, 336),
                 Size = new Size(540, 36)
             };
             card.Controls.Add(tipLabel);
@@ -350,7 +380,7 @@ namespace LarperAmd
             _launchBtn = new Button
             {
                 Text = "LAUNCH GAME",
-                Location = new Point(24, 420),
+                Location = new Point(24, 478),
                 Size = new Size(572, 46),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = AmdRed,
@@ -367,7 +397,7 @@ namespace LarperAmd
             // Progress bar (visible while fetching AMD FidelityFX DLLs if missing)
             _progressBar = new ProgressBar
             {
-                Location = new Point(24, 472),
+                Location = new Point(24, 530),
                 Size = new Size(572, 6),
                 Style = ProgressBarStyle.Marquee,
                 MarqueeAnimationSpeed = 28,
@@ -381,7 +411,7 @@ namespace LarperAmd
                 Text = "Ready",
                 ForeColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(24, 485),
+                Location = new Point(24, 543),
                 Size = new Size(480, 20)
             };
             Controls.Add(_statusLabel);
@@ -393,7 +423,7 @@ namespace LarperAmd
                 ActiveLinkColor = Color.White,
                 VisitedLinkColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(536, 485),
+                Location = new Point(536, 543),
                 AutoSize = true,
                 Visible = false
             };
@@ -483,6 +513,12 @@ namespace LarperAmd
                     else if (k == "skip_intro") _skipIntroBox.Checked = (v != "0");
                     else if (k == "perf_overlay") _perfOverlayBox.Checked = (v == "1");
                     else if (k == "owned_addons") _addonsBox.Text = v;
+                    else if (k == "mip_bias")
+                    {
+                        if (v == "auto-soft") _mipBiasCombo.SelectedIndex = 1;
+                        else if (v == "auto") _mipBiasCombo.SelectedIndex = 2;
+                        else _mipBiasCombo.SelectedIndex = 0;
+                    }
                 }
             }
             catch { }
@@ -503,10 +539,19 @@ namespace LarperAmd
                     "skip_intro=" + (_skipIntroBox.Checked ? "1" : "0"),
                     "perf_overlay=" + (_perfOverlayBox.Checked ? "1" : "0"),
                     "owned_addons=" + _addonsBox.Text.Trim(),
+                    "mip_bias=" + MipBiasValue(),
                 };
                 File.WriteAllLines(_iniPath, lines);
             }
             catch { }
+        }
+
+        // The LARP_MIP_BIAS value the Texture Sharpness choice stands for; empty is off.
+        private string MipBiasValue()
+        {
+            if (_mipBiasCombo.SelectedIndex == 1) return "auto-soft";
+            if (_mipBiasCombo.SelectedIndex == 2) return "auto";
+            return "";
         }
 
         private static string ComputeSha256(string path)
@@ -677,6 +722,11 @@ namespace LarperAmd
             var addons = _addonsBox.Text.Trim();
             if (!string.IsNullOrEmpty(addons))
                 psi.EnvironmentVariables["LARP_OWNED_ADDONS"] = addons;
+
+            // Texture LOD bias while the upscaler is active; unset leaves the game's own.
+            var mipBias = MipBiasValue();
+            if (!string.IsNullOrEmpty(mipBias))
+                psi.EnvironmentVariables["LARP_MIP_BIAS"] = mipBias;
 
             _launchBtn.Text = "RUNNING...";
             _statusLabel.Text = "Running " + Path.GetFileName(targetExe) + "  (F10: FSR/FG menu, F9: stats)";
