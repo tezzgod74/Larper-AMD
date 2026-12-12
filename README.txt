@@ -1,4 +1,4 @@
-Larper AMD - Portable RDNA Launcher (v1.5)
+Larper AMD - Portable RDNA Launcher (v1.6)
 ==========================================
 
 1. Unzip this folder anywhere on your PC.
@@ -26,8 +26,8 @@ Input Modes:
 - Mouse & Keyboard + Controller - customizable via .\bindings.ini
 
 Notes:
-- Version 1.5 keeps the stable LarpCity v1.3.0-amd base of v1.4 and adds 11 stability and visual fixes backported from upstream LarpCity (mirror make-up dark face, ray-tracing updates, shadow copies, descriptor views, DirectStorage and async lifetimes), freed descriptor slot fixes for AMD, and the Owned add-ons setting.
-- The first launch after updating from v1.4 re-translates the shaders the fixes changed; later launches start as before.
+- Version 1.6 moves the runtime to the stable LarpCity v1.3.1 AMD release (FPS collapse on cards under 10 GB much reduced, F10 options that apply at once, 3840x1200 ultrawide, keyboard and mouse fixes) and adds five newer upstream fixes on top. It keeps the AMD descriptor-slot fixes, universal ultrawide, FreeSync/VRR fit, and the Owned add-ons setting.
+- The first launch after updating translates every shader again once and rebuilds pipelines, so it is slow; let it finish. Later launches start as before.
 - GPU crash diagnostics (DRED) are always on, and larper.log is written as the game runs.
 - Controller Input Modes automatically disable Windows keyboard & mouse input (LARP_CONTROLS=pad).
 - Your game folder is read-only and is never modified.

@@ -2,6 +2,24 @@
 
 Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Series (Scarlett) executables with native **AMD FSR 4 / FSR 3.1** upscaling, **FSR 2× / MVFG** frame generation, true ultrawide support, and portable saves/caches.
 
+## What's New in v1.6
+
+> Moves the runtime to the stable **LarpCity `v1.3.1`** AMD release, with five newer upstream fixes on top.
+
+- **LarpCity `v1.3.1` base (stable)**
+  - **FPS collapse on cards under 10 GB much reduced**, and small host copies packed four to a heap on AMD cards under 10 GB.
+  - **F10 options apply at once**, including a changed frame-rate cap and object detail distance.
+  - **Ultrawide:** native `3840x1200`, and the interface's cinematic bars extend across native ultrawide output.
+  - Keyboard and mouse fixes, FidelityFX effect libraries loaded from the loader's own folder, and the frame-generation deadline kept at 4x.
+- **Newer upstream fixes added on top**
+  - Backing buffers kept alive inside shifted descriptor views (#5488), and typed buffer views may reach 4 KiB past their last element (#5522).
+  - Heap pass completion published after its refreshes are recorded (#5504).
+  - Async completion queues and callbacks retained before the status is published (#5490).
+  - Fence-wait safety timeout raised from 1 ms to 25 ms, removing needless timer wakeups (#5602).
+- **Kept from v1.5:** AMD descriptor-slot fixes, universal ultrawide and 16:10, FreeSync / VRR monitor fit, and the **Owned add-ons** launcher setting.
+- **Launcher:** `3840x1200` added to the resolution presets.
+- **Updating:** the first launch translates every shader again once and rebuilds pipelines, so it is slow; let it finish. Later launches start as before.
+
 ## What's New in v1.5
 
 > Stays on the stable **LarpCity `v1.3.0-amd`** base of v1.4 and backports **11 upstream LarpCity fixes**, adds AMD descriptor-slot fixes, and a launcher setting for add-ons you own.

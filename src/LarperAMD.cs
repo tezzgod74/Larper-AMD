@@ -187,7 +187,7 @@ namespace LarperAmd
             var nativeRes = Screen.PrimaryScreen != null
                 ? Screen.PrimaryScreen.Bounds.Width + "x" + Screen.PrimaryScreen.Bounds.Height
                 : "2560x1440";
-            var resPresets = new[] { "3840x1080", "2560x1440", nativeRes, "3440x1440", "2560x1080", "3840x1600", "5120x1440", "5120x2160", "1920x1080", "3840x2160", "1664x936", "default" };
+            var resPresets = new[] { "3840x1080", "2560x1440", nativeRes, "3440x1440", "2560x1080", "3840x1600", "3840x1200", "5120x1440", "5120x2160", "1920x1080", "3840x2160", "1664x936", "default" };
             var seenRes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var r in resPresets)
             {
