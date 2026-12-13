@@ -547,6 +547,31 @@ namespace LarperAmd
         }
 
         // The LARP_MIP_BIAS value the Texture Sharpness choice stands for; empty is off.
+        // Reads larper.env: LARP_NAME=value lines, blank lines and # comments skipped.
+        // Only LARP_* names are taken; an empty value removes the variable.
+        private static void ApplyUserEnv(ProcessStartInfo psi, string path)
+        {
+            if (!File.Exists(path)) return;
+            try
+            {
+                foreach (var raw in File.ReadAllLines(path))
+                {
+                    var line = raw.Trim();
+                    if (line.Length == 0 || line.StartsWith("#")) continue;
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    var name = line.Substring(0, eq).Trim();
+                    var value = line.Substring(eq + 1).Trim();
+                    if (!name.StartsWith("LARP_", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (value.Length == 0)
+                        psi.EnvironmentVariables.Remove(name);
+                    else
+                        psi.EnvironmentVariables[name] = value;
+                }
+            }
+            catch { }
+        }
+
         private string MipBiasValue()
         {
             if (_mipBiasCombo.SelectedIndex == 1) return "auto-soft";
@@ -727,6 +752,10 @@ namespace LarperAmd
             var mipBias = MipBiasValue();
             if (!string.IsNullOrEmpty(mipBias))
                 psi.EnvironmentVariables["LARP_MIP_BIAS"] = mipBias;
+
+            // Advanced: larper.env beside the launcher, one LARP_NAME=value per line
+            // (# comments). Applied last, so it overrides the settings above.
+            ApplyUserEnv(psi, Path.Combine(_baseDir, "larper.env"));
 
             _launchBtn.Text = "RUNNING...";
             _statusLabel.Text = "Running " + Path.GetFileName(targetExe) + "  (F10: FSR/FG menu, F9: stats)";

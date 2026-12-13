@@ -32,6 +32,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Copy-Item (Join-Path $root 'README.txt') (Join-Path $distDir 'README.txt') -Force
+Copy-Item (Join-Path $root 'larper.env.example') (Join-Path $distDir 'larper.env.example') -Force
 
 if ($RuntimeDir) {
     $rtExe = Join-Path $RuntimeDir 'larper-runtime.exe'
