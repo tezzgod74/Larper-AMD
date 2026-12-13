@@ -761,6 +761,14 @@ namespace LarperAmd
             _statusLabel.Text = "Running " + Path.GetFileName(targetExe) + "  (F10: FSR/FG menu, F9: stats)";
             _logLink.Visible = true;
 
+            // Keep the last run's log as larper.prev.log, so two test runs can be compared.
+            try
+            {
+                if (File.Exists(_logPath))
+                    File.Copy(_logPath, Path.Combine(_baseDir, "larper.prev.log"), true);
+            }
+            catch { }
+
             try
             {
                 _gameProc = new Process { StartInfo = psi };
