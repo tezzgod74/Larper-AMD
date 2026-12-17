@@ -1,4 +1,4 @@
-Larper AMD - Portable RDNA Launcher (v1.6)
+Larper AMD - Portable RDNA Launcher (v1.7)
 ==========================================
 
 1. Unzip this folder anywhere on your PC.
@@ -12,7 +12,8 @@ AMD FSR 4 / FSR 3.1 & Frame Generation:
 
 In-Game Controls & Overlays:
 - F10: In-game upscaler, frame generation, texture detail & quality menu
-- F9: Live FPS, frame time & VRAM overlay
+- F9: Live FPS, frame time, limiter & VRAM overlay
+- F11: Dismiss a perf alert (F10 -> Perf alerts: auto, always or off)
 - Alt+Enter: Toggle borderless fullscreen
 - Alt+F4: Close cleanly
 
@@ -26,8 +27,10 @@ Input Modes:
 - Mouse & Keyboard + Controller - customizable via .\bindings.ini
 
 Notes:
-- Version 1.6 moves the runtime to the stable LarpCity v1.3.1 AMD release (FPS collapse on cards under 10 GB much reduced, F10 options that apply at once, 3840x1200 ultrawide, keyboard and mouse fixes) and adds five newer upstream fixes on top. It keeps the AMD descriptor-slot fixes, universal ultrawide, FreeSync/VRR fit, and the Owned add-ons setting.
+- Version 1.7 stays on the stable LarpCity v1.3.1 AMD base and adds VODKA's shader optimiser and Radeon fixes (first-load GPU hang, blocky reflections, car glass on RX 7000), HDR sliders, perf alerts and more exact frame pacing.
 - The first launch after updating translates every shader again once and rebuilds pipelines, so it is slow; let it finish. Later launches start as before.
+- Texture Sharpness sharpens textures while the upscaler is on; off by default.
+- Advanced settings: rename larper.env.example to larper.env. The previous run's log is kept as larper.prev.log.
 - GPU crash diagnostics (DRED) are always on, and larper.log is written as the game runs.
 - Controller Input Modes automatically disable Windows keyboard & mouse input (LARP_CONTROLS=pad).
 - Your game folder is read-only and is never modified.

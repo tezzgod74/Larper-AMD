@@ -2,6 +2,31 @@
 
 Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Series (Scarlett) executables with native **AMD FSR 4 / FSR 3.1** upscaling, **FSR 2× / MVFG** frame generation, true ultrawide support, and portable saves/caches.
 
+## What's New in v1.7
+
+> Stays on the stable **LarpCity `v1.3.1`** base and adds selected Radeon, shader, HDR and frame-pacing work from **[VODKA](https://github.com/skuza-oss/vodka)** v0.7.0 to v0.7.7 (GPL-3.0) and the projects it credits.
+
+- **Shader optimiser for Radeon**
+  - **VODKA's shader optimiser (v0.7.1)**, with fast float math on by default on the RX 9070 and RX 9060 families and off on other Radeons (`LARP_AMD_FAST_FP`).
+  - **Lighting gates and early depth tests (v0.7.2):** compute lighting skips expensive math no pixel needs, and hidden pixels skip their shader when that cannot change the picture.
+  - Includes Radeon-only workarounds for shaders that AMD's driver compiler gets wrong or crashes on.
+- **Stability and picture fixes**
+  - **First-load GPU hang:** ray-tracing work over structures that are not built yet is skipped on AMD.
+  - **Reflections** no longer break into 4x4 square blocks.
+  - **Breakable glass** keeps its prepass on RX 7000, where leaving it out made car glass black or flicker.
+  - Ray tracing checks mesh data before building from it, and has the barriers it was missing. Water lit by local lights has its own shader.
+  - The VRAM placement budget can no longer be overrun by several requests at once.
+- **New in the game (`F10`)**
+  - **HDR sliders:** peak brightness, black level and brightness.
+  - **Perf alerts:** a warning at the top when VRAM is full, memory is low or many shaders are compiling. `always` adds a bar that says what limits the frame rate, `off` hides everything, and `F11` dismisses it. The `F9` panel has a **Limiter** row too.
+- **Frame pacing (VODKA v0.7.7):** frame waits end on their exact deadline (`LARP_PACE_SPIN=0` goes back).
+- **Launcher (`LarperAMD.exe`)**
+  - **Texture sharpness** selector for use with the upscaler on (`LARP_MIP_BIAS`). Off by default.
+  - **`larper.env`** for advanced `LARP_*` settings: rename `larper.env.example` to use it.
+  - The previous run's log is kept as `larper.prev.log`.
+- **Packaging:** the compiled shader replacements now always match the runtime; earlier packages carried an older set.
+- **Updating from v1.6:** the first launch translates every shader again once and rebuilds pipelines, so it is slow; let it finish. Later launches start as before.
+
 ## What's New in v1.6
 
 > Moves the runtime to the stable **LarpCity `v1.3.1`** AMD release, with five newer upstream fixes on top.
