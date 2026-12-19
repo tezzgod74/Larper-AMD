@@ -1,5 +1,5 @@
-Larper AMD - Portable RDNA Launcher (v1.7)
-==========================================
+Larper AMD - Portable RDNA Launcher (v1.7.1)
+============================================
 
 1. Unzip this folder anywhere on your PC.
 2. Double-click LarperAMD.exe.
@@ -27,6 +27,7 @@ Input Modes:
 - Mouse & Keyboard + Controller - customizable via .\bindings.ini
 
 Notes:
+- Version 1.7.1 fixes photos taken with the in-game phone showing as black on Radeon. Photos taken before the update may stay black.
 - Version 1.7 stays on the stable LarpCity v1.3.1 AMD base and adds VODKA's shader optimiser and Radeon fixes (first-load GPU hang, blocky reflections, car glass on RX 7000), HDR sliders, perf alerts and more exact frame pacing.
 - The first launch after updating translates every shader again once and rebuilds pipelines, so it is slow; let it finish. Later launches start as before.
 - Texture Sharpness sharpens textures while the upscaler is on; off by default.

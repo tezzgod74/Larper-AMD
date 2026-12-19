@@ -2,6 +2,11 @@
 
 Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Series (Scarlett) executables with native **AMD FSR 4 / FSR 3.1** upscaling, **FSR 2× / MVFG** frame generation, true ultrawide support, and portable saves/caches.
 
+## What's New in v1.7.1
+
+- **Phone photos are no longer black on Radeon.** Photos taken with the in-game phone showed as black squares in the gallery; this is the upstream LarpCity fix (#2259). Photos taken before the update may stay black.
+- Everything else is unchanged from v1.7.
+
 ## What's New in v1.7
 
 > Stays on the stable **LarpCity `v1.3.1`** base and adds selected Radeon, shader, HDR and frame-pacing work from **[VODKA](https://github.com/skuza-oss/vodka)** v0.7.0 to v0.7.7 (GPL-3.0) and the projects it credits.
