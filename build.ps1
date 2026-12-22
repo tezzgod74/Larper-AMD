@@ -90,6 +90,7 @@ if ($RuntimeDir) {
     }
     $rtExe = Join-Path $RuntimeDir 'larper-runtime.exe'
     if (-not (Test-Path $rtExe)) { $rtExe = Join-Path $RuntimeDir 'larp.exe' }
+    if (-not (Test-Path $rtExe)) { $rtExe = Join-Path $RuntimeDir 'vodka.exe' }
     if (Test-Path $rtExe) {
         Copy-Item $rtExe (Join-Path $distBin 'larper-runtime.exe') -Force
     } else {

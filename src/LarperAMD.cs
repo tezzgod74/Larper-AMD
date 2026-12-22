@@ -50,6 +50,7 @@ namespace LarperAmd
         private readonly ComboBox _consoleCombo;
         private readonly CheckBox _skipIntroBox;
         private readonly CheckBox _perfOverlayBox;
+        private readonly CheckBox _modsBox;
         private readonly TextBox _addonsBox;
         private readonly ComboBox _mipBiasCombo;
         private readonly Button _launchBtn;
@@ -312,8 +313,21 @@ namespace LarperAmd
                 AutoSize = true,
                 ForeColor = TextPrimary
             };
+            // Mods: every .dll and .asi in .\mods beside the launcher is loaded by the
+            // runtime at start. Unchecked sets LARP_NO_MODS=1, which loads none.
+            _modsBox = new CheckBox
+            {
+                Text = "Load Mods (.\\mods)",
+                Checked = true,
+                Location = new Point(410, 194),
+                AutoSize = true,
+                ForeColor = TextPrimary
+            };
+            new ToolTip().SetToolTip(_modsBox,
+                "Loads the .dll and .asi mods in the mods folder beside LarperAMD.exe. Uncheck to start the game without any mods.");
             card.Controls.Add(_skipIntroBox);
             card.Controls.Add(_perfOverlayBox);
+            card.Controls.Add(_modsBox);
 
             // Row 4: Owned add-ons (LARP_OWNED_ADDONS)
             var addonsLabel = new Label
@@ -512,6 +526,7 @@ namespace LarperAmd
                     else if (k == "console_profile" && _consoleCombo.Items.Contains(v)) _consoleCombo.SelectedItem = v;
                     else if (k == "skip_intro") _skipIntroBox.Checked = (v != "0");
                     else if (k == "perf_overlay") _perfOverlayBox.Checked = (v == "1");
+                    else if (k == "load_mods") _modsBox.Checked = (v != "0");
                     else if (k == "owned_addons") _addonsBox.Text = v;
                     else if (k == "mip_bias")
                     {
@@ -538,6 +553,7 @@ namespace LarperAmd
                     "console_profile=" + (_consoleCombo.SelectedItem != null ? _consoleCombo.SelectedItem.ToString() : "Xbox Series X"),
                     "skip_intro=" + (_skipIntroBox.Checked ? "1" : "0"),
                     "perf_overlay=" + (_perfOverlayBox.Checked ? "1" : "0"),
+                    "load_mods=" + (_modsBox.Checked ? "1" : "0"),
                     "owned_addons=" + _addonsBox.Text.Trim(),
                     "mip_bias=" + MipBiasValue(),
                 };
@@ -743,10 +759,19 @@ namespace LarperAmd
             if (_perfOverlayBox.Checked)
                 psi.EnvironmentVariables["LARP_PERF_OVERLAY"] = "1";
 
+            // Mods in .\mods load unless the box is unchecked.
+            if (!_modsBox.Checked)
+                psi.EnvironmentVariables["LARP_NO_MODS"] = "1";
+
             // Add-ons owned on the console account; unset means none.
             var addons = _addonsBox.Text.Trim();
             if (!string.IsNullOrEmpty(addons))
+            {
                 psi.EnvironmentVariables["LARP_OWNED_ADDONS"] = addons;
+                // The VODKA-based runtime (1.9 on) reads LARP_OWNED, ids separated by commas.
+                psi.EnvironmentVariables["LARP_OWNED"] =
+                    string.Join(",", addons.Split(new[] { ',', ';', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+            }
 
             // Texture LOD bias while the upscaler is active; unset leaves the game's own.
             var mipBias = MipBiasValue();

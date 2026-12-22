@@ -1,5 +1,5 @@
-Larper AMD - Portable RDNA Launcher (v1.7.1)
-============================================
+Larper AMD - Portable RDNA Launcher (v1.9)
+==========================================
 
 1. Unzip this folder anywhere on your PC.
 2. Double-click LarperAMD.exe.
@@ -8,7 +8,7 @@ Larper AMD - Portable RDNA Launcher (v1.7.1)
 
 AMD FSR 4 / FSR 3.1 & Frame Generation:
 - Includes official AMD FidelityFX 2.4.0 signed DLLs in .\bin\fsr\ (auto-verified if missing).
-- Press F10 in-game to configure FSR quality mode, sharpening, Texture Detail, and Frame Generation (FSR 2x or MVFG) live (saved automatically in .\data\).
+- Press F10 in-game to configure FSR quality mode, sharpening, Texture Detail, and Frame Generation (FSR 2x) live (saved automatically in .\data\).
 
 In-Game Controls & Overlays:
 - F10: In-game upscaler, frame generation, texture detail & quality menu
@@ -27,12 +27,16 @@ Input Modes:
 - Mouse & Keyboard + Controller - customizable via .\bindings.ini
 
 Notes:
-- Version 1.7.1 fixes photos taken with the in-game phone showing as black on Radeon. Photos taken before the update may stay black.
-- Version 1.7 stays on the stable LarpCity v1.3.1 AMD base and adds VODKA's shader optimiser and Radeon fixes (first-load GPU hang, blocky reflections, car glass on RX 7000), HDR sliders, perf alerts and more exact frame pacing.
-- The first launch after updating translates every shader again once and rebuilds pipelines, so it is slow; let it finish. Later launches start as before.
-- Texture Sharpness sharpens textures while the upscaler is on; off by default.
+- Version 1.9 moves the runtime to VODKA 0.9.0 (stable), built from source with a small Larper AMD layer on top. It replaces the LarpCity v1.3.1 base of v1.7.
+- VODKA calls Radeon support experimental. v1.9 was played on an RX 9060 XT; RX 7000 and RX 6000 were checked offline only (every shader translates and validates for each family).
+- The first launch after updating runs a one-time shader update and rebuilds pipelines, so it is slow; let it finish. Later launches start as before.
+- If the game closes with a GPU error while starting, start it again. Still happening: untick "Load Mods", then try FSR off.
+- Radeons older than the RX 9000 series use FSR 3.1 by default; RX 9000 cards use FSR 4 (LARP_FSR_VERSION in larper.env changes it).
+- Perf alerts, smooth frame pacing, 16x anisotropic filtering, texture sharpness and the HDR sliders are settings in the F10 menu.
+- Updating from v1.7.x: unzip over the old folder. Saves and settings are kept; F10 settings that no longer exist are ignored.
 - Advanced settings: rename larper.env.example to larper.env. The previous run's log is kept as larper.prev.log.
 - GPU crash diagnostics (DRED) are always on, and larper.log is written as the game runs.
 - Controller Input Modes automatically disable Windows keyboard & mouse input (LARP_CONTROLS=pad).
+- Mods (optional): put .dll / .asi mods in a "mods" folder beside LarperAMD.exe. Untick "Load Mods" in the launcher to start without them. Mods are third-party code; use ones you trust and back up .\data\ first.
 - Your game folder is read-only and is never modified.
 - Saves (.\data\) and caches (.\cache\) stay portable beside LarperAMD.exe.
