@@ -50,7 +50,9 @@ namespace LarperAmd
         private readonly ComboBox _consoleCombo;
         private readonly CheckBox _skipIntroBox;
         private readonly CheckBox _perfOverlayBox;
+        private readonly CheckBox _mapMarkersBox;
         private readonly CheckBox _modsBox;
+        private readonly ComboBox _hudCombo;
         private readonly TextBox _addonsBox;
         private readonly ComboBox _mipBiasCombo;
         private readonly Button _launchBtn;
@@ -93,7 +95,7 @@ namespace LarperAmd
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(620, 574);
+            ClientSize = new Size(620, 602);
             BackColor = BgDark;
             ForeColor = TextPrimary;
             Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
@@ -126,7 +128,7 @@ namespace LarperAmd
             var card = new Panel
             {
                 Location = new Point(24, 80),
-                Size = new Size(572, 384),
+                Size = new Size(572, 412),
                 BackColor = PanelDark
             };
             Controls.Add(card);
@@ -380,12 +382,51 @@ namespace LarperAmd
             _mipBiasCombo.SelectedIndex = 0;
             card.Controls.Add(_mipBiasCombo);
 
+            // HUD layout on ultrawide output (LARP_HUD_LAYOUT)
+            var hudLabel = new Label
+            {
+                Text = "ULTRAWIDE HUD",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = TextMuted,
+                Location = new Point(384, 282),
+                AutoSize = true
+            };
+            card.Controls.Add(hudLabel);
+
+            _hudCombo = new ComboBox
+            {
+                Location = new Point(384, 302),
+                Size = new Size(172, 28),
+                BackColor = InputBg,
+                ForeColor = TextPrimary,
+                FlatStyle = FlatStyle.Flat,
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            _hudCombo.Items.AddRange(new object[] { "Centered (16:9 area)", "In between", "Screen edges" });
+            _hudCombo.SelectedIndex = 0;
+            new ToolTip().SetToolTip(_hudCombo,
+                "Where the HUD sits on a screen wider than 16:9: in the middle 16:9 area, partway out, or at the screen's edges. The pause map is held to the same width. Takes effect at the next launch.");
+            card.Controls.Add(_hudCombo);
+
+            // The player's own pause map markers (LARP_MAP_MARKERS)
+            _mapMarkersBox = new CheckBox
+            {
+                Text = "Map Markers: SCOOP, Vehicle, Loot  (on the pause map, hold View + D-pad)",
+                Checked = true,
+                Location = new Point(16, 336),
+                AutoSize = true,
+                ForeColor = TextPrimary
+            };
+            new ToolTip().SetToolTip(_mapMarkersBox,
+                "On the pause map, hold View and press D-pad left for SCOOP, up for Vehicle or right for Loot. Do the same on a marker to remove it. With mouse and keyboard: 1, 2 and 3. Markers are kept in map_markers.txt in the data folder, not in your saves.");
+            card.Controls.Add(_mapMarkersBox);
+
             var tipLabel = new Label
             {
                 Text = "In-game: press F10 for live FSR quality, sharpening & FSR Frame Generation settings, and F9 for live FPS/VRAM stats. Key bindings: .\\bindings.ini",
                 Font = new Font("Segoe UI", 8f),
                 ForeColor = TextMuted,
-                Location = new Point(16, 336),
+                Location = new Point(16, 364),
                 Size = new Size(540, 36)
             };
             card.Controls.Add(tipLabel);
@@ -394,7 +435,7 @@ namespace LarperAmd
             _launchBtn = new Button
             {
                 Text = "LAUNCH GAME",
-                Location = new Point(24, 478),
+                Location = new Point(24, 506),
                 Size = new Size(572, 46),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = AmdRed,
@@ -411,7 +452,7 @@ namespace LarperAmd
             // Progress bar (visible while fetching AMD FidelityFX DLLs if missing)
             _progressBar = new ProgressBar
             {
-                Location = new Point(24, 530),
+                Location = new Point(24, 558),
                 Size = new Size(572, 6),
                 Style = ProgressBarStyle.Marquee,
                 MarqueeAnimationSpeed = 28,
@@ -425,7 +466,7 @@ namespace LarperAmd
                 Text = "Ready",
                 ForeColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(24, 543),
+                Location = new Point(24, 571),
                 Size = new Size(480, 20)
             };
             Controls.Add(_statusLabel);
@@ -437,7 +478,7 @@ namespace LarperAmd
                 ActiveLinkColor = Color.White,
                 VisitedLinkColor = TextMuted,
                 Font = new Font("Segoe UI", 8.5f),
-                Location = new Point(536, 543),
+                Location = new Point(536, 571),
                 AutoSize = true,
                 Visible = false
             };
@@ -526,8 +567,10 @@ namespace LarperAmd
                     else if (k == "console_profile" && _consoleCombo.Items.Contains(v)) _consoleCombo.SelectedItem = v;
                     else if (k == "skip_intro") _skipIntroBox.Checked = (v != "0");
                     else if (k == "perf_overlay") _perfOverlayBox.Checked = (v == "1");
+                    else if (k == "map_markers") _mapMarkersBox.Checked = (v != "0");
                     else if (k == "load_mods") _modsBox.Checked = (v != "0");
                     else if (k == "owned_addons") _addonsBox.Text = v;
+                    else if (k == "hud_layout") _hudCombo.SelectedIndex = (v == "ultrawide") ? 2 : (v == "between") ? 1 : 0;
                     else if (k == "mip_bias")
                     {
                         if (v == "auto-soft") _mipBiasCombo.SelectedIndex = 1;
@@ -537,6 +580,11 @@ namespace LarperAmd
                 }
             }
             catch { }
+        }
+
+        private string HudLayoutValue()
+        {
+            return _hudCombo.SelectedIndex == 2 ? "ultrawide" : _hudCombo.SelectedIndex == 1 ? "between" : "centered";
         }
 
         private void SaveSettings()
@@ -553,9 +601,11 @@ namespace LarperAmd
                     "console_profile=" + (_consoleCombo.SelectedItem != null ? _consoleCombo.SelectedItem.ToString() : "Xbox Series X"),
                     "skip_intro=" + (_skipIntroBox.Checked ? "1" : "0"),
                     "perf_overlay=" + (_perfOverlayBox.Checked ? "1" : "0"),
+                    "map_markers=" + (_mapMarkersBox.Checked ? "1" : "0"),
                     "load_mods=" + (_modsBox.Checked ? "1" : "0"),
                     "owned_addons=" + _addonsBox.Text.Trim(),
                     "mip_bias=" + MipBiasValue(),
+                    "hud_layout=" + HudLayoutValue(),
                 };
                 File.WriteAllLines(_iniPath, lines);
             }
@@ -725,6 +775,8 @@ namespace LarperAmd
             if (Directory.Exists(_shaderReplaceDir))
                 psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = _shaderReplaceDir;
 
+            psi.EnvironmentVariables["LARP_HUD_LAYOUT"] = HudLayoutValue();
+
             int inputIdx = _inputCombo.SelectedIndex;
             if (inputIdx == 0)
             {
@@ -758,6 +810,8 @@ namespace LarperAmd
 
             if (_perfOverlayBox.Checked)
                 psi.EnvironmentVariables["LARP_PERF_OVERLAY"] = "1";
+
+            psi.EnvironmentVariables["LARP_MAP_MARKERS"] = _mapMarkersBox.Checked ? "1" : "0";
 
             // Mods in .\mods load unless the box is unchecked.
             if (!_modsBox.Checked)

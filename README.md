@@ -2,33 +2,29 @@
 
 Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Series (Scarlett) executables with native **AMD FSR 4 / FSR 3.1** upscaling, **FSR 2×** frame generation, true ultrawide support, and portable saves/caches.
 
-## What's New in v1.9
+## What's New in v1.9.2
 
-> Moves the runtime to **[VODKA](https://github.com/skuza-oss/vodka) `v0.9.0`** (stable, GPL-3.0), built from source with a small Larper AMD layer on top. It replaces the LarpCity `v1.3.1` base used up to v1.7.1.
+> Moves the runtime from VODKA `v0.9.0` to VODKA `v0.9.2` (stable, GPL-3.0), built from source with a small Larper AMD layer on top.
 
-> ⚠️ VODKA calls Radeon support experimental. v1.9 was played on an **RX 9060 XT** only. For RX 7000 and RX 6000 every game shader was translated and validated offline per card family, but nothing was played on those cards.
+> ⚠️ VODKA calls Radeon support experimental. v1.9.2 was played on an **RX 9060 XT** at 32:9 only. For RX 7000 and RX 6000 the game's shaders were translated and validated offline per card family (all but the 0.3% VODKA cannot translate on any card), but nothing was played on those cards.
 
-- **From VODKA 0.9.0**
-  - **Smooth frame pacing**, on by default (`F10`).
-  - **Streaming:** the multi-second freezes while driving are fixed, and textures keep loading while one is held up.
-  - **Night picture fixes:** distant building windows and building glass no longer flicker, and headlights no longer speckle on wet roads.
-  - **Radeon ray tracing:** fixes for hangs on RX 7000 and RX 9000. Hangs on RX 6000 are still being looked at upstream.
-  - **16x anisotropic filtering** on by default, texture sharpness that follows the upscaler, optional full-detail reflections, Rain Fix on by default.
-  - Its own Radeon shader profiles for RX 9000, RX 7000 and RX 6000.
-- **Larper AMD layer**
-  - **FSR 3.1 by default on Radeons older than the RX 9000 series**; RX 9000 cards use FSR 4. `LARP_FSR_VERSION` in `larper.env` changes it.
-  - **Shadow rings fixed:** shadow maps in 16-bit depth get the depth bias the game meant, which removes rings around headlight and lamp shadows (from larp-more-better 0.8.1; `LARP_D16_BIAS=0` goes back).
-  - **AVX-512 occlusion culling** (from larp-more-better 0.8.0), off unless `LARP_OCCLUSION_AVX512=1`.
-  - Portable layout as before: saves in `.\data\`, caches in `.\cache\`, mods in `.\mods\`.
-- **Launcher (`LarperAMD.exe`)**
-  - **Load Mods** checkbox: untick it to start without the `.dll` / `.asi` mods in the `mods` folder. Mods are third-party code; use ones you trust.
-  - **Owned add-ons** accepts `all`.
-- **Changed or gone since v1.7.1**
-  - Perf alerts, frame pacing and texture sharpness are `F10` settings now; `LARP_PERF_ALERTS`, `LARP_PACE_SPIN`, `LARP_PACK_COPIES` and `LARP_LIT_HOLD` no longer exist.
-  - Frame generation with FSR is 2x; MVFG is not offered.
-  - Output sizes outside VODKA's list (such as 3840x1200) go through its any-resolution patches and were not tested.
-- **Known issue:** on the test card the game once closed with a GPU error a few seconds into starting; the next start worked. If it keeps happening, untick **Load Mods**, then try FSR off.
-- **Updating from v1.7.x:** unzip over your existing `Larper AMD` folder. Saves and settings are kept. The first launch runs a one-time shader update and rebuilds pipelines, so it is slow; let it finish.
+- **From VODKA 0.9.1 and 0.9.2**
+  - **Steadier frame pacing** with a frame rate cap. `LARP_PRESENT_GATE=0` in `larper.env` goes back to the old timing.
+  - **Faster texture streaming** while driving, and gentler behaviour when system memory runs low.
+  - **Picture fixes:** rings under headlights on concrete roads, and flickering dark blocks in the shadows of nearby lights.
+  - **Radeon shader fixes** for RX 6000 and RX 7000.
+  - **Controllers:** button remapping in `F10`, and DualSense support over USB and Bluetooth. DualSense was not tested here.
+  - A waypoint set on the pause map lands where the cursor is.
+- **Ultrawide**
+  - **Ultrawide HUD** in the launcher: *Centered (16:9 area)*, *In between* or *Screen edges*. Centered is the default; v1.9 put the minimap at the screen's edge. The pause map is held to the same width.
+- **Map markers**
+  - Put your own **SCOOP**, **Vehicle** and **Loot** markers on the pause map: hold `View` and press D-pad left, up or right, or press `1`, `2` or `3` on a keyboard. The same again on a marker removes it. They are kept in `map_markers.txt` in the data folder, not in your saves. Untick **Map Markers** in the launcher to turn them off.
+- **Fixed since v1.9**
+  - The controller input modes turn mouse and keyboard off for the game again.
+- **Known issues**
+  - On ultrawide, item names in the fast-food order menu can be cut off on the right.
+  - If the game closes with a GPU error while starting, start it again. If it keeps happening, untick **Load Mods**, then try FSR off.
+- **Updating from v1.9 or v1.7.x:** unzip over your existing `Larper AMD` folder. Saves and settings are kept. The first launch may update shaders first, which takes longer; let it finish.
 
 ## Features
 
