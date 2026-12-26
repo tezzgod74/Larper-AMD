@@ -2,29 +2,20 @@
 
 Portable Windows launcher and AMD RDNA-tuned runtime package for running Xbox Series (Scarlett) executables with native **AMD FSR 4 / FSR 3.1** upscaling, **FSR 2×** frame generation, true ultrawide support, and portable saves/caches.
 
-## What's New in v1.9.2
+## What's New in v1.9.3
 
-> Moves the runtime from VODKA `v0.9.0` to VODKA `v0.9.2` (stable, GPL-3.0), built from source with a small Larper AMD layer on top.
+> The HUD, menus and pause map are back to VODKA's defaults. The runtime is the same as in v1.9.2 (VODKA `v0.9.2`, stable, GPL-3.0, built from source with a small Larper AMD layer on top).
 
-> ⚠️ VODKA calls Radeon support experimental. v1.9.2 was played on an **RX 9060 XT** at 32:9 only. For RX 7000 and RX 6000 the game's shaders were translated and validated offline per card family (all but the 0.3% VODKA cannot translate on any card), but nothing was played on those cards.
+> ⚠️ VODKA calls Radeon support experimental. v1.9.3 was played on an **RX 9060 XT** at 32:9 only. For RX 7000 and RX 6000 the game's shaders were translated and validated offline per card family (all but the 0.3% VODKA cannot translate on any card), but nothing was played on those cards.
 
-- **From VODKA 0.9.1 and 0.9.2**
-  - **Steadier frame pacing** with a frame rate cap. `LARP_PRESENT_GATE=0` in `larper.env` goes back to the old timing.
-  - **Faster texture streaming** while driving, and gentler behaviour when system memory runs low.
-  - **Picture fixes:** rings under headlights on concrete roads, and flickering dark blocks in the shadows of nearby lights.
-  - **Radeon shader fixes** for RX 6000 and RX 7000.
-  - **Controllers:** button remapping in `F10`, and DualSense support over USB and Bluetooth. DualSense was not tested here.
-  - A waypoint set on the pause map lands where the cursor is.
-- **Ultrawide**
-  - **Ultrawide HUD** in the launcher: *Centered (16:9 area)*, *In between* or *Screen edges*. Centered is the default; v1.9 put the minimap at the screen's edge. The pause map is held to the same width.
-- **Map markers**
-  - Put your own **SCOOP**, **Vehicle** and **Loot** markers on the pause map: hold `View` and press D-pad left, up or right, or press `1`, `2` or `3` on a keyboard. The same again on a marker removes it. They are kept in `map_markers.txt` in the data folder, not in your saves. Untick **Map Markers** in the launcher to turn them off.
-- **Fixed since v1.9**
-  - The controller input modes turn mouse and keyboard off for the game again.
-- **Known issues**
-  - On ultrawide, item names in the fast-food order menu can be cut off on the right.
-  - If the game closes with a GPU error while starting, start it again. If it keeps happening, untick **Load Mods**, then try FSR off.
-- **Updating from v1.9 or v1.7.x:** unzip over your existing `Larper AMD` folder. Saves and settings are kept. The first launch may update shaders first, which takes longer; let it finish.
+- **Fixed:** on ultrawide, items in the fast-food order menu were cut off or missing. The *Centered* HUD layout, the default in v1.9.2, caused it.
+- **Removed**
+  - The **Ultrawide HUD** choice in the launcher. On ultrawide the minimap sits at the screen's edge again.
+  - The **Map Markers** (SCOOP, Vehicle, Loot). A `map_markers.txt` left in the data folder is no longer used and can be deleted.
+- **Load Mods** now also turns **VISE** and its plugins on or off, if you have installed VISE in the `bin` folder. VISE is a separate download and is not included.
+- **Known issue:** if the game closes with a GPU error while starting, start it again. If it keeps happening, untick **Load Mods**, then try FSR off.
+- **Updating from v1.9.2:** unzip over your existing `Larper AMD` folder. Saves, settings and the shader cache are kept.
+- **Updating from v1.9 or v1.7.x:** the same, but the first launch may update shaders first, which takes longer; let it finish.
 
 ## Features
 
